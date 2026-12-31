@@ -267,37 +267,6 @@
     'hero-state-unknown': '预设英雄状态未知',
     'no-target-type': '未选择可参加的集结类型'
   };
-  function rallyJoinReasonZhOf(code) {
-    var c = (code === null || code === undefined) ? '' : String(code);
-    if (!c) return '';
-    return hasOwnOf(RALLY_JOIN_REASON_ZH, c) ? RALLY_JOIN_REASON_ZH[c] : c;
-  }
-  function rallyMaxTeamsTextOf(card) {
-    var isLvbu = true;
-    try {
-      var sys386 = (typeof SearchSession !== 'undefined' && SearchSession && typeof SearchSession._rallyJoinCardOf === 'function')
-        ? SearchSession._rallyJoinCardOf(card === undefined ? 'lvbu' : card) : 'lvbu';
-      isLvbu = (sys386 === 'lvbu');
-    } catch (eCard) { isLvbu = true; }
-    var limit = null;
-    try {
-      if (typeof SearchSession !== 'undefined' && SearchSession && typeof SearchSession._rallyMaxJoinTeamsSystemOf === 'function') {
-        var sys = SearchSession._rallyMaxJoinTeamsSystemOf();
-        if (sys && typeof sys.limit === 'number' && isFinite(sys.limit)) limit = sys.limit;
-      }
-    } catch (e0) { limit = null; }
-    if (limit === null) {
-      var mq = runtime.rallyMarchQueue || null;
-      if (mq && typeof mq.limit === 'number' && isFinite(mq.limit) && mq.used !== null && mq.used !== undefined) limit = mq.limit;
-    }
-    if (!isLvbu) {
-      if (limit === null) return '队列上限未知';
-      return '参与上限 ' + limit + ' 队（系统行军队列）';
-    }
-    var ownText = '最强队发起（1 独立名额）';
-    if (limit === null) return '队列上限未知 + ' + ownText;
-    return '参与盟友 ' + limit + ' 队（系统行军队列）+ ' + ownText;
-  }
   var TREASURE_URGENT_MIN_MS = 400;
   var TICK_MIN_GAP_MS = 400;
   var TICK_FOLLOWUP_MIN_GAP_MS = 300;

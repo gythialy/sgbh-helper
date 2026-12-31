@@ -255,7 +255,6 @@
             presetCacheCount: (normalPick && typeof normalPick.scanned === 'number') ? normalPick.scanned : 0,
             skipped: ((normalPick && normalPick.skipped) || []).slice(0, 8),
             heroCheckVia: heroCheckFields.heroCheckVia,
-            heroCheckApplied: heroCheckFields.heroCheckApplied,
             heroBusyCount: heroCheckFields.heroBusyCount,
             heroMissingCount: heroCheckFields.heroMissingCount,
             heroUnknownCount: heroCheckFields.heroUnknownCount,
@@ -306,7 +305,6 @@
             ratioByClass: (pick.plan && pick.plan.ratioPlan && pick.plan.ratioPlan.byClass) ? pick.plan.ratioPlan.byClass : null,
             ratioWant: (pick.plan && pick.plan.ratioPlan && pick.plan.ratioPlan.want) ? pick.plan.ratioPlan.want : null,
             heroCheckVia: pick.heroCheck ? String(pick.heroCheck.via || '') : '',
-            heroCheckApplied: pick.heroCheck ? !!pick.heroCheck.apply : false,
             dynamic: !!pick.dynamic,
             heroTypes: pick.dynamicInfo && Array.isArray(pick.dynamicInfo.heroTypes) ? pick.dynamicInfo.heroTypes.slice() : null,
             capacity: pick.dynamicInfo ? pick.dynamicInfo.capacity : (pick.plan ? pick.plan.capacity : null),
@@ -542,7 +540,6 @@
         try { if (res && typeof res === 'object' && res.setoutType !== undefined && res.setoutType !== null) resSetoutType = String(res.setoutType.valueOf ? res.setoutType.valueOf() : res.setoutType); } catch (eSt2) { resSetoutType = null; }
         Logger.info('rally/proto-result', ok ? 'rally protocol join confirmed' : 'rally protocol join rejected', {
           uid: uidKey2,
-          dispatched: true,
           joined: !!ok,
           errCode: truncText(code === null || code === undefined ? '' : String(code), 80),
           reason: ok ? 'gcarmysetout' : 'gcarmysetout-reject',
@@ -571,7 +568,6 @@
         if (_setoutPending[pendKey]) delete _setoutPending[pendKey];
         Logger.info('rally/proto-result', 'rally protocol join failed', {
           uid: String(cand.uid),
-          dispatched: false,
           joined: false,
           errCode: truncText(sendErr || 'send-failed', 80),
           reason: 'send-failed',
@@ -586,7 +582,6 @@
         if (settled) return;
         settled = true;
         if (_setoutPending[pendKey]) delete _setoutPending[pendKey];
-        var joined = false;
         var auxVia = 'none';
         try {
           var px = protoProxy();
@@ -601,7 +596,6 @@
         } catch (e12) { auxVia = 'none'; }
         Logger.info('rally/proto-result', 'join dispatched (awaiting confirm)', {
           uid: uidKey2,
-          dispatched: true,
           joined: false,
           errCode: 'awaiting',
           reason: 'awaiting',
@@ -635,7 +629,7 @@
     var LVBU_LAUNCH_FALLBACK_MS = 5000;
     var _lvbuLaunchState = {
       lastSendAt: 0, sends: 0, lastResult: null, lastSkip: '', at: 0, skipLogged: {},
-      ownRallyActive: false, ownRallyLaunchAt: 0, ownRallySeen: false, ownRallySeenAt: 0, ownRallyEndedAt: 0
+      ownRallyActive: false, ownRallyLaunchAt: 0, ownRallySeen: false, ownRallySeenAt: 0, ownRallyEndedAt: 0, heroesFreeAt: 0
     };
     function protoAllianceSelfDataOf() {
       var out = { data: null, via: '', bossX: null, bossY: null, allianceId: '', bossFound: false };
@@ -731,6 +725,18 @@
         } else out.via = 'no-config-utils';
       } catch (eAll) { out.via = 'error'; }
       return out;
+    }
+    // 发起到达时间（只读毫秒）：官方 MBTUtil.getTroopsFormationEndTimeWithRally = serverCurrTime
+    // + 行军时间（getTroopsFormationTime，含 PVE 速度加成）+ 60*CfgAllianceWar.time。
+    function protoLvbuArriveAtOf(pr) {
+      try {
+        var mbt = sysExportOfTop(logicWinOf(), 'MBTUtil', ['chunks:///_virtual/map_battle_time.ts', 'map_battle_time.ts', 'MBTUtil']);
+        if (!mbt || typeof mbt.getTroopsFormationEndTimeWithRally !== 'function') {
+          if (logThrottleOk('lvbu/arrive-no-mbtutil', 60000)) Logger.warn('rally/lvbu-launch-arrive', 'MBTUtil unavailable', {});
+          return null;
+        }
+        return protoNum(mbt.getTroopsFormationEndTimeWithRally({ gridX: pr.bossX, gridY: pr.bossY }, false, 77, 0, (protoNum(pr.timeMetaId) || -1), -1, null));
+      } catch (eAt) { warnSwallowed('52d-session-setout-reply/protoLvbuArriveAtOf', eAt); return null; }
     }
     function protoLvbuLaunchProbe(reason) {
       var out = {
@@ -866,20 +872,19 @@
         out.skipReason = out.skip + '(' + (out.nodeVia || 'no-node') + '/' + (out.metaIdVia || 'no-meta-id') + ')';
       }
       if (!logThrottleOk('rally/lvbu-launch-probe|' + out.reason + '|' + out.skip, 10000)) return out;
-      Logger.info('rally/lvbu-launch-probe', 'lvbu launch probe', {
-        reason: out.reason, bossFound: out.bossFound, bossX: out.bossX, bossY: out.bossY, bossVia: out.bossVia,
-        allianceIdMask: out.allianceIdMask, isRallyNow: out.isRallyNow, isRallyVia: out.isRallyVia,
-        nodeFound: out.nodeFound, nodeVia: out.nodeVia, metaId: out.metaId, metaIdVia: out.metaIdVia,
+      Logger.info('rally/lvbu-launch-probe', 'probe', {
+        reason: out.reason, bossFound: out.bossFound, bossX: out.bossX, bossY: out.bossY,
+        allianceIdMask: out.allianceIdMask, isRallyNow: out.isRallyNow,
+        nodeVia: out.nodeVia, metaId: out.metaId, metaIdVia: out.metaIdVia,
         rallyTimeRaw: out.rallyTimeRaw, configIds: out.configIds.slice(),
         timeMetaId: out.timeMetaId, timeMetaVia: out.timeMetaVia, timeSourcesTried: out.timeSourcesTried.slice(),
         cfgAllianceWarFound: out.cfgAllianceWarFound, cfgAllianceWarVia: out.cfgAllianceWarVia,
         cfgTimeMin: out.cfgTimeMin, rallyTimeSec: out.rallyTimeSec, cfgWarId: out.cfgWarId,
-        cfgAllianceBossFound: out.cfgAllianceBossFound, cfgAllianceBossVia: out.cfgAllianceBossVia,
-        sanYingFound: out.sanYingFound, sanYingState: out.sanYingState, sanYingStateName: out.sanYingStateName,
+        sanYingState: out.sanYingState, sanYingStateName: out.sanYingStateName,
         readyOrOpen: out.readyOrOpen, activiyType: out.activiyType, stageEndTime: out.stageEndTime, coolendTime: out.coolendTime,
         bossActiving: out.bossActiving, bossReadying: out.bossReadying,
         activityStartTime: out.activityStartTime, activityEndTime: out.activityEndTime,
-        skip: out.skip, skipReason: out.skipReason, readOnly: true, sent: false
+        skip: out.skip, readOnly: true, sent: false
       });
       return out;
     }

@@ -193,7 +193,7 @@
       nodeDetailRt.lastNodeKeys = [];
       nodeDetailRt.firstReqAt = 0;
       Logger.debug(TAGS.nodeDetailRequest, 'map node detail cache cleared', {
-        reason: String(reason || ''), requests: nodeDetailRt.requests, replies: nodeDetailRt.replies
+        reason: String(reason || ''), replies: nodeDetailRt.replies
       });
     }
 
@@ -250,8 +250,7 @@
       var i64 = mobInt64Ctor();
       out.int64Via = i64.via;
       if (!i64.ctor) { skipLog('no-int64-ctor'); return out; }
-      var bound = false;
-      try { bound = ensureNodeDetailBound(); } catch (eB) { bound = false; }
+      try { ensureNodeDetailBound(); } catch (eB) { warnSwallowed('41-mobcamp-reply-peek/ensureNodeDetailBound', eB); }
       var pkt = null;
       try { pkt = new cls(); } catch (e0) { pkt = null; }
       if (!pkt) { skipLog('ctor-failed'); return out; }
@@ -290,11 +289,9 @@
       out.exhausted = !!ent.exhausted;
       Logger.info(TAGS.nodeDetailRequest, KIND_LABEL[k] + ' node detail request (CgMapNodeDetail)', {
         kind: k, reason: String(reason || ''), sent: true,
-        nodeId: out.nodeIdMask, nodeType: nodeType, requests: nodeDetailRt.requests,
-        requestsForNode: ent.requests, maxPerNode: NODE_DETAIL_MAX_REQ_PER_NODE,
-        exhausted: !!ent.exhausted, firstReqAt: ent.firstReqAt || 0,
-        msgKey: send.key, keyVia: send.via, int64Via: out.int64Via,
-        packetKeys: safeKeysOf(pkt), replyBound: bound, bindVia: nodeDetailRt.bindVia || '',
+        nodeId: out.nodeIdMask, nodeType: nodeType, requestsForNode: ent.requests, maxPerNode: NODE_DETAIL_MAX_REQ_PER_NODE,
+        exhausted: !!ent.exhausted, msgKey: send.key, int64Via: out.int64Via,
+        packetKeys: safeKeysOf(pkt), bindVia: nodeDetailRt.bindVia || '',
         pending: (nodeDetailRt.pending || []).length, cameraMoved: false, sendEnabled: true,
         blocking: false
       });
@@ -455,8 +452,7 @@
         detailX: ids.x, detailY: ids.y,
         replyKeys: nodeDetailRt.lastRawKeys, nodeKeys: nodeDetailRt.lastNodeKeys,
         nodeSample: picked ? rawSampleOf(picked) : null,
-        unpackVia: res.via || '', unpackErr: res.err || '',
-        class: ctorNameOf(msg), requests: nodeDetailRt.requests, replies: nodeDetailRt.replies,
+        class: ctorNameOf(msg), replies: nodeDetailRt.replies,
         requestsForNode: (ent && ent.requests) ? ent.requests : 0,
         firstReqAt: (ent && ent.firstReqAt) ? ent.firstReqAt : 0,
         pending: (nodeDetailRt.pending || []).length, cameraMoved: false
@@ -478,7 +474,6 @@
     function nodeDetailFor(kind, row, opts) {
       var k = (kind === 'camp') ? 'camp' : 'mob';
       var o = (opts && typeof opts === 'object') ? opts : {};
-      var now = Date.now();
       var out = {
         nodeIdMask: '', metaId: '', metaIdVia: '', metaIds: {}, rawKeys: [], x: null, y: null,
         replied: false, pending: false, requested: false, skipped: '', err: '',
@@ -808,14 +803,12 @@
       }
       var lim = searchLevelLimit('mob');
       Logger.info(TAGS.searchInfo, 'map search info reply', {
-        parsed: !!msg, msgKey: searchRt.msgs.infoKey, keyVia: searchRt.msgs.infoKeyVia,
-        unpackVia: res.via || '', unpackErr: res.err || '', class: searchRt.infoClass,
+        parsed: !!msg, msgKey: searchRt.msgs.infoKey, class: searchRt.infoClass,
         npcLevelLimit: searchRt.npcLevelLimit, npcCanAttackLevel: searchRt.npcCanAttackLevel,
-        levelLimit: searchRt.levelLimit, limitVia: searchRt.limitVia,
-        searchLevelLimit: lim.max, searchLevelLimitVia: lim.via,
+        levelLimit: searchRt.levelLimit, searchLevelLimit: lim.max, searchLevelLimitVia: lim.via,
         campSearchLevelLimit: campSearchLevelLimit().max,
         campSearchLevelLimitVia: campSearchLevelLimit().via,
-        rawKeys: searchRt.infoKeys, rawSample: searchRt.infoSample
+        rawSample: searchRt.infoSample
       });
       try { searchInfoKickTick('search-info-reply'); } catch (eKick) { }
       notifyPanel();
@@ -945,8 +938,7 @@
       try {
         var rawNid = msg ? safeFieldOf(msg, 'nodeId') : null;
         Logger.info('mobcp/search-reply-raw', 'GcMapSearch raw reply', {
-          unpacked: !!res.ok, unpackErr: res.err || '',
-          msgKeys: msg ? rawKeysOf(msg).slice(0, 20) : [],
+          unpacked: !!res.ok, msgKeys: msg ? rawKeysOf(msg).slice(0, 20) : [],
           nodeId: (rawNid === null || rawNid === undefined) ? '' : String(typeof rawNid === 'object' && rawNid.nodeId !== undefined ? rawNid.nodeId : rawNid.nodeId !== undefined ? rawNid.nodeId : rawNid),
           x: msg ? topNumOf(safeFieldOf(msg, 'x')) : null,
           y: msg ? topNumOf(safeFieldOf(msg, 'y')) : null,
@@ -1078,8 +1070,7 @@
         searchRt.lastOrphan = reply;
         Logger.info(TAGS.searchInfo, 'search reply without pending request (ignored)', {
           orphan: true, found: found, nodeId: maskIdOf(nodeIdStr), x: x, y: y, nodeType: nodeTypeV,
-          msgKey: reply.msgKey, keyVia: reply.keyVia, unpackVia: reply.unpackVia, unpackErr: reply.unpackErr,
-          rawKeys: keys, nodeIdKeys: nodeIdKeys, rawSample: sample, orphanReplies: searchRt.orphanReplies,
+          msgKey: reply.msgKey, nodeIdKeys: nodeIdKeys, orphanReplies: searchRt.orphanReplies,
           cameraMoved: false, cameraGuardHits: cameraGuard.hitsBlocked,
           cameraGuardSuppressing: cameraGuardSuppressing()
         });
@@ -1105,15 +1096,12 @@
       Logger.info((kind === 'camp') ? TAGS.campSearchResult : TAGS.mobSearchResult,
         KIND_LABEL[kind] + ' search result', {
           kind: kind, found: found, nodeId: maskIdOf(nodeIdStr), nodeType: nodeTypeV,
-          x: x, y: y, level: reply.level, searchType: reply.type, searchId: reply.id,
-          requestSeq: row.requestSeq, requestAt: row.requestAt,
+          x: x, y: y, level: reply.level, requestSeq: row.requestSeq, requestAt: row.requestAt,
           candidateCount: count, cleared: !found,
           searchCount: cR.searchCount, foundCount: cR.foundCount, notFoundCount: cR.notFoundCount,
           attackSentCount: cR.attackSentCount,
           metaId: metaP.value, metaVia: metaP.key, name: nameP.value,
-          msgKey: reply.msgKey, keyVia: reply.keyVia, unpackVia: reply.unpackVia, unpackErr: reply.unpackErr,
-          class: reply.class, rawKeys: keys, nodeIdKeys: nodeIdKeys, rawSample: sample,
-          cameraMoved: false, cameraGuardHits: cameraGuard.hitsBlocked,
+          msgKey: reply.msgKey, class: reply.class, nodeIdKeys: nodeIdKeys, cameraMoved: false, cameraGuardHits: cameraGuard.hitsBlocked,
           cameraGuardSuppressing: cameraGuardSuppressing()
         });
       if (found) {
@@ -1124,7 +1112,7 @@
               Logger.debug(TAGS.nodeDetailRequest, KIND_LABEL[kind] + ' node detail after search result', {
                 kind: kind, nodeId: maskIdOf(nodeIdStr), nodeType: nodeTypeV,
                 requested: !!detReq.ok, skipped: detReq.skipped || '', msgKey: detReq.msgKey,
-                keyVia: detReq.keyVia, int64Via: detReq.int64Via || '', cameraMoved: false
+                int64Via: detReq.int64Via || '', cameraMoved: false
               });
             }
           }
@@ -1186,8 +1174,7 @@
         });
         return { ok: false, skipped: 'no-sg-class' };
       }
-      var bound = false;
-      try { bound = ensureReplyBound(); } catch (e0) { bound = false; }
+      try { ensureReplyBound(); } catch (e0) { warnSwallowed('41-mobcamp-reply-peek/ensureReplyBound', e0); }
       var pkt = null;
       try { pkt = new cls(); } catch (e1) { pkt = null; }
       if (!pkt) {
@@ -1201,8 +1188,8 @@
       searchRt.infoSentAt = now;
       searchRt.infoErr = r.ok ? '' : (r.err || r.skipped || 'send-failed');
       Logger.info(TAGS.searchInfo, 'map search info request', {
-        reason: base.reason, sent: !!r.ok, msgKey: r.key, keyVia: r.via, sgVia: base.sgVia,
-        packetKeys: safeKeysOf(pkt), replyBound: bound, bindVia: searchRt.msgs.bindVia || '',
+        reason: base.reason, sent: !!r.ok, msgKey: r.key, sgVia: base.sgVia,
+        packetKeys: safeKeysOf(pkt), bindVia: searchRt.msgs.bindVia || '',
         err: r.err || '', skipped: r.skipped || ''
       });
       return r;
@@ -1220,7 +1207,6 @@
       if (lim && typeof lim.max === 'number' && isFinite(lim.max) && lv > lim.max) { lv = lim.max; clamped = true; }
       var idStr = SEARCH_ID[k];
       var quick = (quickOpt && quickOpt.quickRes === true) ? quickOpt : null;
-      var quickEnumVia = '';
       if (quick) {
         // 一键采集：与资源搜索界面同一套包。官方 sendSearchResMsg 发的是 i.id = e + ""，
         // e 是 sg.PsCurrency 的枚举值（FOOD=3…），不是资源名字符串。
@@ -1237,7 +1223,6 @@
           return { ok: false, skipped: 'no-currency-enum', err: 'E_PROTO' };
         }
         idStr = String(curVal);
-        quickEnumVia = 'sg.PsCurrency';
       }
       var base = {
         kind: k, reason: String(reason || ''),
@@ -1266,9 +1251,8 @@
         if (un.checked === true && un.ok === false) {
           Logger.info(tag, KIND_LABEL[k] + ' search request skipped: npc locked', {
             kind: k, reason: base.reason, sent: false, skipped: 'npc-unlocked',
-            searchType: base.searchType, searchTypeVia: base.searchTypeVia, searchId: idStr,
             searchLevel: lv, levelLimit: base.levelLimit, levelLimitVia: base.limitVia,
-            npcUnlocked: false, unlockedVia: base.unlockedVia, unlockedErr: base.unlockedErr
+            npcUnlocked: false, unlockedErr: base.unlockedErr
           });
           return {
             ok: false, skipped: 'npc-unlocked',
@@ -1281,19 +1265,17 @@
       if (!cls) {
         Logger.info(tag, KIND_LABEL[k] + ' search request skipped: sg.CgMapSearch missing', {
           kind: k, reason: base.reason, sent: false, skipped: 'no-sg-class',
-          searchType: base.searchType, searchTypeVia: base.searchTypeVia, searchId: idStr,
-          searchLevel: lv, levelLimit: base.levelLimit, limitVia: base.limitVia, sgVia: base.sgVia
+          searchLevel: lv, levelLimit: base.levelLimit, sgVia: base.sgVia
         });
         return { ok: false, skipped: 'no-sg-class' };
       }
-      var bound = false;
-      try { bound = ensureReplyBound(); } catch (e0) { bound = false; }
+      try { ensureReplyBound(); } catch (e0) { warnSwallowed('41-mobcamp-reply-peek/ensureReplyBound', e0); }
       var pkt = null;
       try { pkt = new cls(); } catch (e1) { pkt = null; }
       if (!pkt) {
         Logger.info(tag, KIND_LABEL[k] + ' search request skipped: ctor failed', {
           kind: k, reason: base.reason, sent: false, skipped: 'ctor-failed',
-          searchType: base.searchType, searchId: idStr, searchLevel: lv
+          searchLevel: lv
         });
         return { ok: false, skipped: 'ctor-failed' };
       }
@@ -1342,19 +1324,15 @@
       }
       Logger.info(tag, KIND_LABEL[k] + ' search request', {
         kind: k, reason: base.reason, sent: !!r.ok,
-        searchType: base.searchType, searchTypeName: base.searchTypeName, searchTypeVia: base.searchTypeVia,
-        searchId: idStr, searchLevel: lv, levelClamped: clamped,
-        levelLimit: base.levelLimit, limitVia: base.limitVia,
-        npcLevelLimit: base.npcLevelLimit, npcCanAttackLevel: base.npcCanAttackLevel,
-        npcUnlocked: base.npcUnlocked, unlockedVia: base.unlockedVia || '',
-        unlockedErr: base.unlockedErr || '',
-        msgKey: r.key, keyVia: r.via, seq: seq,
+        searchTypeName: base.searchTypeName, searchLevel: lv, levelClamped: clamped,
+        levelLimit: base.levelLimit, npcLevelLimit: base.npcLevelLimit, npcCanAttackLevel: base.npcCanAttackLevel,
+        npcUnlocked: base.npcUnlocked, msgKey: r.key, seq: seq,
         searchCount: mobCampCountsOf(k).searchCount,
         foundCount: mobCampCountsOf(k).foundCount,
         notFoundCount: mobCampCountsOf(k).notFoundCount,
         attackSentCount: mobCampCountsOf(k).attackSentCount,
         packetKeys: safeKeysOf(pkt), sgVia: base.sgVia,
-        replyBound: bound, bindVia: searchRt.msgs.bindVia || '',
+        bindVia: searchRt.msgs.bindVia || '',
         cameraGuardUntil: guardUntil,
         cameraGuardInstalled: !!cameraGuard.installed,
         cameraGuardVia: cameraGuardViaText(),

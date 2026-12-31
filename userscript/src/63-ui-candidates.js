@@ -9,9 +9,6 @@
       treasureShareShell.setAttribute('data-sgbh-treasure-share', '');
       candLegacyShell.appendChild(treasureShareShell);
       resultSessionWrap.appendChild(candLegacyShell);
-      function ssKindsSize(ss) {
-        try { return ss && ss.treasureKinds ? ss.treasureKinds.size : 0; } catch (e) { return 0; }
-      }
       window.__sgbhRefreshSessionStatus = refreshSessionStatus;
       try {
         Scheduler.add({
@@ -573,7 +570,6 @@
           var hintDisplay = hintS ? 'block' : 'none';
           var hintTitle = '';
           var cnt = st.counts || {};
-          var cur = rows.length > 0 ? rows[0] : null;
           var cntText = '候选 ' + rows.length +
             ' · 搜索 ' + (cnt.searchCount || 0) + ' 次' +
             ' · 找到 ' + (cnt.foundCount || 0) + ' 次' +

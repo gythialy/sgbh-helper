@@ -2,7 +2,7 @@
 // @name         sgbh-helper
 // @namespace    https://www.wanyiwan.top/
 // @license      CC BY-NC 4.0
-// @version      1.0.11
+// @version      1.0.12
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAMAAABg3Am1AAAASFBMVEUPFyoAAADx9fkzQVUSGi0QGCsyQFQzQVUzQVUsOU0SGi7i5+s6QlLp7PEQGCoAAAAuO08xQ1UhLD8zQVUrOEwzQVYzQVU1Q1ffae9KAAAAGHRSTlP/AP///////PP///////8B/zn/9v+S9TVS2Hi4AAABsUlEQVR42p2Wi66DIAyGmRUvgBc6sO//pgcRHTjd1tNkyQL9+NuOtYjHhU1E1hJNV3vivEDWdwtEWzpv6QtAvoPCOk8fAPLBpXGIqpayVoiuCQve3gDkW4Aea5FZjT1Am6u8AArB9Eq8mQpIR++AfUKDUlzYiA087Rmw7eXxSWSG1pZA8He3/iEVdxAbQE9wUnww6eBJLyDk2yvx0UJUW+YR8NCc/eVZUDXgd4BawNO20dqclhBaSoCHfixPM7qqtClVxz5KBIAAyq06uK+m65MEUASCQHG8MlUyo4qTooRYS5RnYAZtdgWjB1NIhEKJh4XmkHZaD9Ex+VfVoLU7Qm3ABsDDsSK2oweFARtQDZvQse1CTOKRR5RiMesXLVIuOo/pIaYlA3BIPnr7RD3MgUkURT3qk9srbxUKuwKvcs9XwFwCFkDmV8IY1LurRmPyKyIBLB9gh8ROeuqYZWX/cPyrwb587OvN/gNx/qL2f01g7ZO8NsNuZGuhZlarZDfjL+Phot1HYuYMlDSyxruRtdiboYi/D0X+2L0f7PTh6WB5T4f9cZKg7ofHyU7F58/l1h9KqiDAq9jP5AAAAABJRU5ErkJggg==
 // @description  SGBH helper: wheel routing, key bindings, identity gate, manual-session map search and read-only treasure probes for wanyiwan.top/game/sgbhsd.
 // @match        https://www.wanyiwan.top/game/*
@@ -294,37 +294,6 @@
     'hero-state-unknown': '预设英雄状态未知',
     'no-target-type': '未选择可参加的集结类型'
   };
-  function rallyJoinReasonZhOf(code) {
-    var c = (code === null || code === undefined) ? '' : String(code);
-    if (!c) return '';
-    return hasOwnOf(RALLY_JOIN_REASON_ZH, c) ? RALLY_JOIN_REASON_ZH[c] : c;
-  }
-  function rallyMaxTeamsTextOf(card) {
-    var isLvbu = true;
-    try {
-      var sys386 = (typeof SearchSession !== 'undefined' && SearchSession && typeof SearchSession._rallyJoinCardOf === 'function')
-        ? SearchSession._rallyJoinCardOf(card === undefined ? 'lvbu' : card) : 'lvbu';
-      isLvbu = (sys386 === 'lvbu');
-    } catch (eCard) { isLvbu = true; }
-    var limit = null;
-    try {
-      if (typeof SearchSession !== 'undefined' && SearchSession && typeof SearchSession._rallyMaxJoinTeamsSystemOf === 'function') {
-        var sys = SearchSession._rallyMaxJoinTeamsSystemOf();
-        if (sys && typeof sys.limit === 'number' && isFinite(sys.limit)) limit = sys.limit;
-      }
-    } catch (e0) { limit = null; }
-    if (limit === null) {
-      var mq = runtime.rallyMarchQueue || null;
-      if (mq && typeof mq.limit === 'number' && isFinite(mq.limit) && mq.used !== null && mq.used !== undefined) limit = mq.limit;
-    }
-    if (!isLvbu) {
-      if (limit === null) return '队列上限未知';
-      return '参与上限 ' + limit + ' 队（系统行军队列）';
-    }
-    var ownText = '最强队发起（1 独立名额）';
-    if (limit === null) return '队列上限未知 + ' + ownText;
-    return '参与盟友 ' + limit + ' 队（系统行军队列）+ ' + ownText;
-  }
   var TREASURE_URGENT_MIN_MS = 400;
   var TICK_MIN_GAP_MS = 400;
   var TICK_FOLLOWUP_MIN_GAP_MS = 300;
@@ -1440,11 +1409,6 @@
     return base;
   }
 
-  function treasureCfgOf(profile) {
-    if (!profile || typeof profile !== 'object') return normalizeTreasure(null);
-    return normalizeTreasure(profile.treasure);
-  }
-
   function normalizeProfile(raw) {
     var p = defaultProfile();
     if (!raw || typeof raw !== 'object') return p;
@@ -1677,7 +1641,7 @@
     if (hit && hit.length > 0) return hit.slice();
     return ['chunks:///_virtual/' + n + '.ts', n + '.ts', n];
   }
-  var SCRIPT_VERSION = '1.0.11';
+  var SCRIPT_VERSION = '1.0.12';
   var _modLogThrottleAt = {};
   function logThrottleOk(key, gapMs) {
     var nowMs = Date.now();
@@ -6833,8 +6797,7 @@
           try {
             Logger.info('quickgather/run', 'qg finished', {
               code: CODES.E_ALL_GATHERING, reason: 'all-gathering', cap: QG_MAX_GATHER_TEAMS,
-              resCount: effSearch.effective, existingGather: effSearch.existingCount,
-              pendingGather: effSearch.pendingCount, sentRes: (run.sentRes || []).slice(),
+              resCount: effSearch.effective, sentRes: (run.sentRes || []).slice(),
               sent: run.sent, skipped: run.skipped, normalEnd: true
             });
           } catch (eLe) { warnSwallowed('18-quick-gather/onSearchResult#cap', eLe); }
@@ -6912,8 +6875,7 @@
           try {
             Logger.info('quickgather/run', 'qg finished', {
               code: CODES.E_ALL_GATHERING, reason: 'all-gathering', cap: QG_MAX_GATHER_TEAMS,
-              resCount: effNow.effective, existingGather: effNow.existingCount, pendingGather: effNow.pendingCount,
-              sentRes: (run.sentRes || []).slice(), sent: run.sent, skipped: run.skipped, normalEnd: true
+              resCount: effNow.effective, sentRes: (run.sentRes || []).slice(), sent: run.sent, skipped: run.skipped, normalEnd: true
             });
           } catch (eLc) { warnSwallowed('18-quick-gather/onQuickGatherMapUpdate#cap', eLc); }
           run.target = null;
@@ -7654,10 +7616,8 @@
   var SceneWalker = (function () {
     function walkActiveScene(ctxOrScene, cb, shouldDescend) {
       var scene = null;
-      var cc = null;
       if (ctxOrScene && ctxOrScene.scene) {
         scene = ctxOrScene.scene;
-        cc = ctxOrScene.cc || null;
       } else {
         scene = ctxOrScene;
       }
@@ -8153,14 +8113,10 @@
         runtime.currentProfileId = null;
         Logger.warn('identity/query-missing', 'no player ', {
           found: false,
-          valueLen: 0,
-          masked: '',
           matched: false
         });
         Logger.info('identity/query', 'pid query', {
           found: false,
-          valueLen: 0,
-          masked: '',
           matched: false
         });
         return { locked: true, wheelOnly: true, reason: '未找到角色ID节点（资料页/主页未加载），已锁定。', candidates: candidates };
@@ -8169,7 +8125,6 @@
       var matchedProfile = hasOwnOf(profiles, currentValue) ? profiles[currentValue] : null;
       Logger.info('identity/query', 'pid query', {
         found: true,
-        valueLen: currentValue.length,
         masked: maskPlayerId(currentValue),
         matched: !!matchedProfile
       });
@@ -11000,20 +10955,19 @@
         else if (instanceId) key = type + '|' + coordText + '|' + firstLabel;
         else key = type + '|' + coordText + '|' + firstLabel;
         var existing = null;
-        var existingKey = '';
         if (instanceId) {
           runtime.mapRegistry.forEach(function (v, k) {
-            if (!existing && v.instanceId && String(v.instanceId) === instanceId) { existing = v; existingKey = k; }
+            if (!existing && v.instanceId && String(v.instanceId) === instanceId) { existing = v; }
           });
         }
         if (!existing && type === 'caravan' && nodeKey) {
           runtime.mapRegistry.forEach(function (v, k) {
-            if (!existing && v.type === 'caravan' && v.nodeKey && String(v.nodeKey) === nodeKey) { existing = v; existingKey = k; }
+            if (!existing && v.type === 'caravan' && v.nodeKey && String(v.nodeKey) === nodeKey) { existing = v; }
           });
         }
         if (!existing) {
           var direct = runtime.mapRegistry.get(key);
-          if (direct) { existing = direct; existingKey = key; }
+          if (direct) { existing = direct; }
         }
         if (existing) {
           existing.lastSeen = now;
@@ -12965,8 +12919,8 @@
           _treasureSavedSig = sigNow;
           _treasureSavedAt = Date.now();
           if (logThrottleOk('treasure/saved:save', 3000)) Logger.info('treasure/saved', 'candidates snapshot saved', {
-            event: 'save', reason: writeReason, savedCount: wrote.count, mergedCount: resultList.length,
-            droppedExpired: droppedExpired, droppedSuppressed: droppedSuppressed, droppedUnknownState: droppedUnknownState,
+            event: 'save', reason: writeReason, mergedCount: resultList.length,
+            droppedUnknownState: droppedUnknownState,
             ok: wrote.ok, why: wrote.why || ''
           });
         }
@@ -12976,9 +12930,9 @@
         if (mergeSig !== _treasureSavedMergeSig) {
           _treasureSavedMergeSig = mergeSig;
           if (logThrottleOk('treasure/saved:merge', 5000)) Logger.info('treasure/saved', 'treasure merged with saved', {
-            event: 'merge', reason: String(restoreReason || ''), savedCount: savedCount, liveCount: liveCount,
+            event: 'merge', reason: String(restoreReason || ''), liveCount: liveCount,
             mergedCount: resultList.length, restoredFromSaved: savedRestoredCount,
-            droppedExpired: droppedExpired, droppedSuppressed: droppedSuppressed, droppedUnknownState: droppedUnknownState,
+            droppedUnknownState: droppedUnknownState,
             ownGotoSkipped: stat.ownGotoSkipped || 0, locked: !!runtime.locked
           });
         }
@@ -12993,7 +12947,7 @@
         _treasureScanLogSig = scanLogSig;
         Logger.debug('treasure/scan', 'treasure scan done', {
           rawCount: resultList.length, self: stat.self, ally: stat.ally, rob: stat.rob,
-          droppedExpired: stat.droppedExpired || 0, droppedUnknownState: droppedUnknownState, droppedDone: stat.droppedDone || 0,
+          droppedUnknownState: droppedUnknownState, droppedDone: stat.droppedDone || 0,
           droppedStaleUnverified: stat.droppedStaleUnverified || 0,
           errors: errors.slice(0, 6)
         });
@@ -13383,7 +13337,7 @@
           _treasureSavedAt = Date.now();
           Logger.info('treasure/saved', 'treasure snapshot', {
             event: 'save', reason: String(reason || 'button'), key: TREASURE_SAVED_KEY,
-            profile: treasureSavedMask(pidS), savedCount: wrote.count, ok: wrote.ok, why: wrote.why || ''
+            profile: treasureSavedMask(pidS), ok: wrote.ok, why: wrote.why || ''
           });
         } catch (eSnap) { warnSwallowed('23-panel-queries/saveTreasureSnapshot', eSnap); }
       }
@@ -13576,7 +13530,7 @@
         var wrote = treasureSavedWrite(pidS, runtime.candidatesStore.treasure || [], String(reason || 'manual'));
         Logger.info('treasure/saved', 'treasure snapshot saved', {
           event: 'save', reason: String(reason || 'manual'), key: TREASURE_SAVED_KEY,
-          profile: treasureSavedMask(pidS), savedCount: wrote.count, ok: wrote.ok, why: wrote.why || ''
+          profile: treasureSavedMask(pidS), ok: wrote.ok, why: wrote.why || ''
         });
         return wrote;
       },
@@ -15330,7 +15284,6 @@
     }
 
     function caravanShares(reason, opts) {
-      var o = opts || {};
       var now = nowMs();
       var stat = { raw: 0, valid: 0, dropped: 0, dedupDropped: 0, sameAllianceDropped: 0, expired: 0, reasons: {} };
       var sc = scan(reason || 'caravan-shares');
@@ -15521,12 +15474,6 @@
     function goodsQualityOf(metaId, preferAlliance) {
       var row = goodsRowOf(metaId, preferAlliance), q = row && Number(row.quality);
       return isFinite(q) ? q : null;
-    }
-    // decode 依据：alliance_caravan.ts / deliver_goods proxy · onPlunderLocationLost / getGoodsLocalData
-    // —— bePlunderCount >= caravanPlunderCount（回退 CaravanSetting.maxLootTime / 2）即不可再被掠夺。
-    function plunderCapOf(metaId) {
-      var v = parseInt(String((goodsRowOf(metaId, true) || {}).caravanPlunderCount), 10);
-      return v > 0 ? v : 2;
     }
     function listOf(mgr) {
       if (!mgr) return { other: [], alliance: null };
@@ -16373,8 +16320,7 @@
         Logger.info('caravan/location-request', 'caravan location request (read-only)', {
           reason: String(reason || ''), kind: kind, packet: pktName,
           wagonIdMask: locMaskId(wagonId), allianceIdMask: locMaskId(allianceId),
-          metaId: r.metaId || '', msgKey: mk.key, keyVia: mk.via,
-          int64Via: i64.via, sgVia: locSg._via || '',
+          metaId: r.metaId || '', msgKey: mk.key, int64Via: i64.via, sgVia: locSg._via || '',
           caravanIdVia: cidVia, allianceIdVia: aidVia,
           rawMissing: (!cidRaw || (kind === 'alliance' && !aidRaw)),
           rawKinds: { idRaw: locRawKindOf(r.idRaw), caravanIdRaw: locRawKindOf(r.caravanIdRaw), tradeIdRaw: locRawKindOf(r.tradeIdRaw), allianceIdRaw: locRawKindOf(r.allianceIdRaw) },
@@ -16688,8 +16634,7 @@
         if (!pkt) { out.skipped++; bump('ctor-failed'); continue; }
         try { pkt.caravanId = rawObj || int64ArgOfTop(cid).arg; } catch (e3) { out.skipped++; bump('fill-failed'); continue; }
         var okSend = false;
-        var errS = '';
-        try { mm.sendMsg(pkt, mk.key); okSend = true; } catch (e4) { errS = truncText(errMsgOf(e4), 60); }
+        try { mm.sendMsg(pkt, mk.key); okSend = true; } catch (e4) { warnSwallowed('31-caravan/sendSetout', e4); }
         if (!okSend) { out.skipped++; bump('send-failed'); continue; }
         now = Date.now();
         caravanDetail.sentAt[cid] = now;
@@ -16722,8 +16667,6 @@
       var lists = listOf(found.mgr);
       var out = [];
       var maxLootTime = localSettingNumOf(found.mgr, 'maxLootTime');
-      var mapArmyCached = 0;
-      var selfSkipped = 0;
       function pushOne(w, kind) {
         try {
           if (!w) return;
@@ -16750,7 +16693,7 @@
             if (ownerCand === null && w && w.roleInfo && typeof w.roleInfo === 'object' && w.roleInfo.roleId !== undefined && w.roleInfo.roleId !== null) ownerCand = w.roleInfo.roleId;
             if (ownerCand !== null) ownerRaw = idTextOf(ownerCand) || String(ownerCand);
           } catch (eOwn) { warnSwallowed('31-caravan/pushOne#owner', eOwn); }
-          if (selfIdTextOf() !== '' && ownerRaw !== '' && ownerRaw === selfIdTextOf()) { selfSkipped++; return; }
+          if (selfIdTextOf() !== '' && ownerRaw !== '' && ownerRaw === selfIdTextOf()) return;
           var preferAlliance = (kind === 'alliance') || /ALLIANCE_CARAVAN_TRADE/i.test(_armyType);
           var q = goodsQualityOf(metaId, preferAlliance);
           var _qs = (q !== null && q !== undefined) ? 'config' : 'unknown';
@@ -16759,7 +16702,6 @@
           var robCount = (w && w.personalRobCount !== undefined && w.personalRobCount !== null) ? protoNum(w.personalRobCount) : null;
           var remainRob = null;
           var remainRobParts = [];
-          var plCap = plunderCapOf(metaId);
           if (maxLootTime !== null && bePlunder !== null) remainRobParts.push(maxLootTime - bePlunder);
           if (robLimit !== null && robLimit > 0 && robCount !== null) remainRobParts.push(robLimit - robCount);
           if (remainRobParts.length > 0) remainRob = Math.min.apply(null, remainRobParts);
@@ -16803,8 +16745,7 @@
             source: 'protoList'
           });
           try {
-            var maLoc = wagonMapArmyLocOf(w, caravanId, kind);
-            if (maLoc) mapArmyCached++;
+            wagonMapArmyLocOf(w, caravanId, kind);
           } catch (eMaLoc) { warnSwallowed('31-caravan/pushOne', eMaLoc); }
         } catch (e) { warnSwallowed('31-caravan/pushOne', e); }
       }
@@ -18328,7 +18269,6 @@
             blurResult: out.blurResult, at: out.atResult, sub: out.subResult,
             nodeName: out.layer ? out.layer.nodeName : '', siblingIndex: out.layer ? out.layer.siblingIndex : null,
             parentPath: out.layer ? out.layer.parentPath : '', childCount: out.layer ? out.layer.childCount : null,
-            siblingIndexAfter: out.layer ? out.layer.siblingIndexAfter : null,
             raiseVia: out.layer ? out.layer.via : ''
           });
         } else {
@@ -20236,13 +20176,12 @@
       var checked = false;
       var okVia = '';
       var errCount = 0;
-      var unavailableCount = 0;
       var firstErr = '';
       var fallbackVia = '';
       for (var n = LEVEL_MIN; n <= hi; n++) {
         var un = null;
         try { un = mobNpcUnlocked(n); } catch (eUn) { un = null; }
-        if (!un) { unavailableCount++; continue; }
+        if (!un) { continue; }
         if (un.checked === true) {
           checked = true;
           if (!okVia && un.via) okVia = un.via;
@@ -20252,8 +20191,7 @@
           if (!firstErr) firstErr = un.err || 'error';
           if (out.errors.length < 4) out.errors.push('lvl' + n + ': ' + (un.err || 'error'));
         } else {
-          unavailableCount++;
-          if (!fallbackVia) fallbackVia = un.via || 'unavailable';
+              if (!fallbackVia) fallbackVia = un.via || 'unavailable';
         }
       }
       out.unlockedLevels = unlocked;
@@ -20494,7 +20432,7 @@
       nodeDetailRt.lastNodeKeys = [];
       nodeDetailRt.firstReqAt = 0;
       Logger.debug(TAGS.nodeDetailRequest, 'map node detail cache cleared', {
-        reason: String(reason || ''), requests: nodeDetailRt.requests, replies: nodeDetailRt.replies
+        reason: String(reason || ''), replies: nodeDetailRt.replies
       });
     }
 
@@ -20551,8 +20489,7 @@
       var i64 = mobInt64Ctor();
       out.int64Via = i64.via;
       if (!i64.ctor) { skipLog('no-int64-ctor'); return out; }
-      var bound = false;
-      try { bound = ensureNodeDetailBound(); } catch (eB) { bound = false; }
+      try { ensureNodeDetailBound(); } catch (eB) { warnSwallowed('41-mobcamp-reply-peek/ensureNodeDetailBound', eB); }
       var pkt = null;
       try { pkt = new cls(); } catch (e0) { pkt = null; }
       if (!pkt) { skipLog('ctor-failed'); return out; }
@@ -20591,11 +20528,9 @@
       out.exhausted = !!ent.exhausted;
       Logger.info(TAGS.nodeDetailRequest, KIND_LABEL[k] + ' node detail request (CgMapNodeDetail)', {
         kind: k, reason: String(reason || ''), sent: true,
-        nodeId: out.nodeIdMask, nodeType: nodeType, requests: nodeDetailRt.requests,
-        requestsForNode: ent.requests, maxPerNode: NODE_DETAIL_MAX_REQ_PER_NODE,
-        exhausted: !!ent.exhausted, firstReqAt: ent.firstReqAt || 0,
-        msgKey: send.key, keyVia: send.via, int64Via: out.int64Via,
-        packetKeys: safeKeysOf(pkt), replyBound: bound, bindVia: nodeDetailRt.bindVia || '',
+        nodeId: out.nodeIdMask, nodeType: nodeType, requestsForNode: ent.requests, maxPerNode: NODE_DETAIL_MAX_REQ_PER_NODE,
+        exhausted: !!ent.exhausted, msgKey: send.key, int64Via: out.int64Via,
+        packetKeys: safeKeysOf(pkt), bindVia: nodeDetailRt.bindVia || '',
         pending: (nodeDetailRt.pending || []).length, cameraMoved: false, sendEnabled: true,
         blocking: false
       });
@@ -20756,8 +20691,7 @@
         detailX: ids.x, detailY: ids.y,
         replyKeys: nodeDetailRt.lastRawKeys, nodeKeys: nodeDetailRt.lastNodeKeys,
         nodeSample: picked ? rawSampleOf(picked) : null,
-        unpackVia: res.via || '', unpackErr: res.err || '',
-        class: ctorNameOf(msg), requests: nodeDetailRt.requests, replies: nodeDetailRt.replies,
+        class: ctorNameOf(msg), replies: nodeDetailRt.replies,
         requestsForNode: (ent && ent.requests) ? ent.requests : 0,
         firstReqAt: (ent && ent.firstReqAt) ? ent.firstReqAt : 0,
         pending: (nodeDetailRt.pending || []).length, cameraMoved: false
@@ -20779,7 +20713,6 @@
     function nodeDetailFor(kind, row, opts) {
       var k = (kind === 'camp') ? 'camp' : 'mob';
       var o = (opts && typeof opts === 'object') ? opts : {};
-      var now = Date.now();
       var out = {
         nodeIdMask: '', metaId: '', metaIdVia: '', metaIds: {}, rawKeys: [], x: null, y: null,
         replied: false, pending: false, requested: false, skipped: '', err: '',
@@ -21109,14 +21042,12 @@
       }
       var lim = searchLevelLimit('mob');
       Logger.info(TAGS.searchInfo, 'map search info reply', {
-        parsed: !!msg, msgKey: searchRt.msgs.infoKey, keyVia: searchRt.msgs.infoKeyVia,
-        unpackVia: res.via || '', unpackErr: res.err || '', class: searchRt.infoClass,
+        parsed: !!msg, msgKey: searchRt.msgs.infoKey, class: searchRt.infoClass,
         npcLevelLimit: searchRt.npcLevelLimit, npcCanAttackLevel: searchRt.npcCanAttackLevel,
-        levelLimit: searchRt.levelLimit, limitVia: searchRt.limitVia,
-        searchLevelLimit: lim.max, searchLevelLimitVia: lim.via,
+        levelLimit: searchRt.levelLimit, searchLevelLimit: lim.max, searchLevelLimitVia: lim.via,
         campSearchLevelLimit: campSearchLevelLimit().max,
         campSearchLevelLimitVia: campSearchLevelLimit().via,
-        rawKeys: searchRt.infoKeys, rawSample: searchRt.infoSample
+        rawSample: searchRt.infoSample
       });
       try { searchInfoKickTick('search-info-reply'); } catch (eKick) { }
       notifyPanel();
@@ -21246,8 +21177,7 @@
       try {
         var rawNid = msg ? safeFieldOf(msg, 'nodeId') : null;
         Logger.info('mobcp/search-reply-raw', 'GcMapSearch raw reply', {
-          unpacked: !!res.ok, unpackErr: res.err || '',
-          msgKeys: msg ? rawKeysOf(msg).slice(0, 20) : [],
+          unpacked: !!res.ok, msgKeys: msg ? rawKeysOf(msg).slice(0, 20) : [],
           nodeId: (rawNid === null || rawNid === undefined) ? '' : String(typeof rawNid === 'object' && rawNid.nodeId !== undefined ? rawNid.nodeId : rawNid.nodeId !== undefined ? rawNid.nodeId : rawNid),
           x: msg ? topNumOf(safeFieldOf(msg, 'x')) : null,
           y: msg ? topNumOf(safeFieldOf(msg, 'y')) : null,
@@ -21379,8 +21309,7 @@
         searchRt.lastOrphan = reply;
         Logger.info(TAGS.searchInfo, 'search reply without pending request (ignored)', {
           orphan: true, found: found, nodeId: maskIdOf(nodeIdStr), x: x, y: y, nodeType: nodeTypeV,
-          msgKey: reply.msgKey, keyVia: reply.keyVia, unpackVia: reply.unpackVia, unpackErr: reply.unpackErr,
-          rawKeys: keys, nodeIdKeys: nodeIdKeys, rawSample: sample, orphanReplies: searchRt.orphanReplies,
+          msgKey: reply.msgKey, nodeIdKeys: nodeIdKeys, orphanReplies: searchRt.orphanReplies,
           cameraMoved: false, cameraGuardHits: cameraGuard.hitsBlocked,
           cameraGuardSuppressing: cameraGuardSuppressing()
         });
@@ -21406,15 +21335,12 @@
       Logger.info((kind === 'camp') ? TAGS.campSearchResult : TAGS.mobSearchResult,
         KIND_LABEL[kind] + ' search result', {
           kind: kind, found: found, nodeId: maskIdOf(nodeIdStr), nodeType: nodeTypeV,
-          x: x, y: y, level: reply.level, searchType: reply.type, searchId: reply.id,
-          requestSeq: row.requestSeq, requestAt: row.requestAt,
+          x: x, y: y, level: reply.level, requestSeq: row.requestSeq, requestAt: row.requestAt,
           candidateCount: count, cleared: !found,
           searchCount: cR.searchCount, foundCount: cR.foundCount, notFoundCount: cR.notFoundCount,
           attackSentCount: cR.attackSentCount,
           metaId: metaP.value, metaVia: metaP.key, name: nameP.value,
-          msgKey: reply.msgKey, keyVia: reply.keyVia, unpackVia: reply.unpackVia, unpackErr: reply.unpackErr,
-          class: reply.class, rawKeys: keys, nodeIdKeys: nodeIdKeys, rawSample: sample,
-          cameraMoved: false, cameraGuardHits: cameraGuard.hitsBlocked,
+          msgKey: reply.msgKey, class: reply.class, nodeIdKeys: nodeIdKeys, cameraMoved: false, cameraGuardHits: cameraGuard.hitsBlocked,
           cameraGuardSuppressing: cameraGuardSuppressing()
         });
       if (found) {
@@ -21425,7 +21351,7 @@
               Logger.debug(TAGS.nodeDetailRequest, KIND_LABEL[kind] + ' node detail after search result', {
                 kind: kind, nodeId: maskIdOf(nodeIdStr), nodeType: nodeTypeV,
                 requested: !!detReq.ok, skipped: detReq.skipped || '', msgKey: detReq.msgKey,
-                keyVia: detReq.keyVia, int64Via: detReq.int64Via || '', cameraMoved: false
+                int64Via: detReq.int64Via || '', cameraMoved: false
               });
             }
           }
@@ -21487,8 +21413,7 @@
         });
         return { ok: false, skipped: 'no-sg-class' };
       }
-      var bound = false;
-      try { bound = ensureReplyBound(); } catch (e0) { bound = false; }
+      try { ensureReplyBound(); } catch (e0) { warnSwallowed('41-mobcamp-reply-peek/ensureReplyBound', e0); }
       var pkt = null;
       try { pkt = new cls(); } catch (e1) { pkt = null; }
       if (!pkt) {
@@ -21502,8 +21427,8 @@
       searchRt.infoSentAt = now;
       searchRt.infoErr = r.ok ? '' : (r.err || r.skipped || 'send-failed');
       Logger.info(TAGS.searchInfo, 'map search info request', {
-        reason: base.reason, sent: !!r.ok, msgKey: r.key, keyVia: r.via, sgVia: base.sgVia,
-        packetKeys: safeKeysOf(pkt), replyBound: bound, bindVia: searchRt.msgs.bindVia || '',
+        reason: base.reason, sent: !!r.ok, msgKey: r.key, sgVia: base.sgVia,
+        packetKeys: safeKeysOf(pkt), bindVia: searchRt.msgs.bindVia || '',
         err: r.err || '', skipped: r.skipped || ''
       });
       return r;
@@ -21521,7 +21446,6 @@
       if (lim && typeof lim.max === 'number' && isFinite(lim.max) && lv > lim.max) { lv = lim.max; clamped = true; }
       var idStr = SEARCH_ID[k];
       var quick = (quickOpt && quickOpt.quickRes === true) ? quickOpt : null;
-      var quickEnumVia = '';
       if (quick) {
         // 一键采集：与资源搜索界面同一套包。官方 sendSearchResMsg 发的是 i.id = e + ""，
         // e 是 sg.PsCurrency 的枚举值（FOOD=3…），不是资源名字符串。
@@ -21538,7 +21462,6 @@
           return { ok: false, skipped: 'no-currency-enum', err: 'E_PROTO' };
         }
         idStr = String(curVal);
-        quickEnumVia = 'sg.PsCurrency';
       }
       var base = {
         kind: k, reason: String(reason || ''),
@@ -21567,9 +21490,8 @@
         if (un.checked === true && un.ok === false) {
           Logger.info(tag, KIND_LABEL[k] + ' search request skipped: npc locked', {
             kind: k, reason: base.reason, sent: false, skipped: 'npc-unlocked',
-            searchType: base.searchType, searchTypeVia: base.searchTypeVia, searchId: idStr,
             searchLevel: lv, levelLimit: base.levelLimit, levelLimitVia: base.limitVia,
-            npcUnlocked: false, unlockedVia: base.unlockedVia, unlockedErr: base.unlockedErr
+            npcUnlocked: false, unlockedErr: base.unlockedErr
           });
           return {
             ok: false, skipped: 'npc-unlocked',
@@ -21582,19 +21504,17 @@
       if (!cls) {
         Logger.info(tag, KIND_LABEL[k] + ' search request skipped: sg.CgMapSearch missing', {
           kind: k, reason: base.reason, sent: false, skipped: 'no-sg-class',
-          searchType: base.searchType, searchTypeVia: base.searchTypeVia, searchId: idStr,
-          searchLevel: lv, levelLimit: base.levelLimit, limitVia: base.limitVia, sgVia: base.sgVia
+          searchLevel: lv, levelLimit: base.levelLimit, sgVia: base.sgVia
         });
         return { ok: false, skipped: 'no-sg-class' };
       }
-      var bound = false;
-      try { bound = ensureReplyBound(); } catch (e0) { bound = false; }
+      try { ensureReplyBound(); } catch (e0) { warnSwallowed('41-mobcamp-reply-peek/ensureReplyBound', e0); }
       var pkt = null;
       try { pkt = new cls(); } catch (e1) { pkt = null; }
       if (!pkt) {
         Logger.info(tag, KIND_LABEL[k] + ' search request skipped: ctor failed', {
           kind: k, reason: base.reason, sent: false, skipped: 'ctor-failed',
-          searchType: base.searchType, searchId: idStr, searchLevel: lv
+          searchLevel: lv
         });
         return { ok: false, skipped: 'ctor-failed' };
       }
@@ -21643,19 +21563,15 @@
       }
       Logger.info(tag, KIND_LABEL[k] + ' search request', {
         kind: k, reason: base.reason, sent: !!r.ok,
-        searchType: base.searchType, searchTypeName: base.searchTypeName, searchTypeVia: base.searchTypeVia,
-        searchId: idStr, searchLevel: lv, levelClamped: clamped,
-        levelLimit: base.levelLimit, limitVia: base.limitVia,
-        npcLevelLimit: base.npcLevelLimit, npcCanAttackLevel: base.npcCanAttackLevel,
-        npcUnlocked: base.npcUnlocked, unlockedVia: base.unlockedVia || '',
-        unlockedErr: base.unlockedErr || '',
-        msgKey: r.key, keyVia: r.via, seq: seq,
+        searchTypeName: base.searchTypeName, searchLevel: lv, levelClamped: clamped,
+        levelLimit: base.levelLimit, npcLevelLimit: base.npcLevelLimit, npcCanAttackLevel: base.npcCanAttackLevel,
+        npcUnlocked: base.npcUnlocked, msgKey: r.key, seq: seq,
         searchCount: mobCampCountsOf(k).searchCount,
         foundCount: mobCampCountsOf(k).foundCount,
         notFoundCount: mobCampCountsOf(k).notFoundCount,
         attackSentCount: mobCampCountsOf(k).attackSentCount,
         packetKeys: safeKeysOf(pkt), sgVia: base.sgVia,
-        replyBound: bound, bindVia: searchRt.msgs.bindVia || '',
+        bindVia: searchRt.msgs.bindVia || '',
         cameraGuardUntil: guardUntil,
         cameraGuardInstalled: !!cameraGuard.installed,
         cameraGuardVia: cameraGuardViaText(),
@@ -22370,8 +22286,8 @@
             try {
               Logger.info(TAGS.campPeekRestore, 'camp peek ground fallback', {
                 candidateKey: String(candidateKey || ''), restored: !!out.restored,
-                restoreVia: out.restoreVia || out.via || '', err: out.err || '',
-                ground: out.ground || null, currentGround: out.currentGround || null, delta: out.delta || null,
+                err: out.err || '',
+                ground: out.ground || null, delta: out.delta || null,
                 restoreOffTarget: !!out.restoreOffTarget, cameraMoved: true, cameraRestored: !!out.restored
               });
             } catch (eL2) { warnSwallowed('41b-mobcamp-camp-peek-camera/groundRestore', eL2); }
@@ -22394,7 +22310,7 @@
       function backupOnceNow() {
         try {
           Logger.warn(TAGS.campPeekRestore, 'camera restore off target (backup restore once)', {
-            candidateKey: String(candidateKey || ''), restoreVia: out.restoreVia || out.via || '', delta: out.delta, cameraMoved: true
+            candidateKey: String(candidateKey || ''), delta: out.delta, cameraMoved: true
           });
         } catch (eWarn) { warnSwallowed('41b-mobcamp-camp-peek-camera/campPeekRestoreCamera', eWarn); }
         out.backupRestore = true;
@@ -22886,11 +22802,11 @@
           candidateKey: key, metaIdMask: info.metaIdMask, metaId: info.metaId,
           npcMetaVia: info.npcMetaVia, rallyTime: info.rallyTime, timeMetaId: info.timeMetaId,
           rallyCost: info.rallyCost, cost: info.rallyCost, power: info.power, level: info.level,
-          nodeKeys: info.nodeKeys, elapsedMs: elapsedMs, cameraMoved: true
+          nodeKeys: info.nodeKeys, cameraMoved: true
         });
       } else {
         Logger.info(TAGS.campPeekTimeout, 'camp peek timeout/failed', {
-          candidateKey: key, elapsedMs: elapsedMs, reason: (res && res.reason) ? res.reason : 'timeout',
+          candidateKey: key, reason: (res && res.reason) ? res.reason : 'timeout',
           gridVia: (res && res.gridVia) ? res.gridVia : '',
           attempts: info.attempts, maxAttempts: CAMP_PEEK_MAX_ATTEMPTS,
           targetGone: !!peekGone,
@@ -22902,10 +22818,7 @@
       }
       Logger.info(TAGS.campPeekRestore, 'camp peek camera restored', {
         candidateKey: key, ok: okFinal, restored: !!restore.restored, via: restore.via || '',
-        restoreVia: restore.restoreVia || restore.via || '',
-        err: restore.err || '', elapsedMs: elapsedMs,
-        cameraMoved: true, cameraRestored: !!restore.restored,
-        origin: info.originCamera, current: info.current, focusCleared: !!restore.focusCleared,
+        err: restore.err || '', cameraMoved: true, origin: info.originCamera, current: info.current, focusCleared: !!restore.focusCleared,
         delta: restore.delta || null,
         restoreOffTarget: !!restore.restoreOffTarget,
         backupRestore: !!restore.backupRestore
@@ -22913,9 +22826,7 @@
       if (!restore.restored && restore.err) {
         Logger.warn(TAGS.campPeekRestore, 'camp peek camera restore failed', {
           candidateKey: key, err: restore.err, origin: info.originCamera, current: info.current,
-          restoreVia: restore.restoreVia || restore.via || '',
-          ground: restore.ground || null, currentGround: restore.currentGround || null,
-          delta: restore.delta || null, restoreOffTarget: !!restore.restoreOffTarget,
+          ground: restore.ground || null, delta: restore.delta || null, restoreOffTarget: !!restore.restoreOffTarget,
           cameraMoved: true, cameraRestored: false
         });
       }
@@ -23035,15 +22946,12 @@
         restoreOffTarget: !!restore.restoreOffTarget
       };
       Logger.info(TAGS.campPeekAbort, 'camp peek aborted', {
-        candidateKey: key, reason: String(reason || ''), elapsedMs: elapsedMs,
-        restored: !!restore.restored, via: restore.via || '',
-        restoreVia: restore.restoreVia || restore.via || '', err: restore.err || '',
+        candidateKey: key, reason: String(reason || ''), restored: !!restore.restored, via: restore.via || '',
+        err: restore.err || '',
         origin: rt.last.originCamera, current: rt.last.current,
-        ground: restore.ground || null, currentGround: restore.currentGround || null,
-        delta: restore.delta || null, restoreOffTarget: !!restore.restoreOffTarget,
+        ground: restore.ground || null, delta: restore.delta || null, restoreOffTarget: !!restore.restoreOffTarget,
         backupRestore: !!restore.backupRestore,
-        cameraMoved: true, cameraRestored: !!restore.restored,
-        timerCleared: true, abortCount: rt.abortCount
+        cameraMoved: true, timerCleared: true, abortCount: rt.abortCount
       });
       notifyPanel();
       return { ok: true, aborted: true, restored: !!restore.restored, via: restore.via || '' };
@@ -23080,7 +22988,7 @@
           npcMetaVia: direct.snapshot.npcMetaVia, rallyTime: direct.snapshot.rallyTime,
           timeMetaId: direct.snapshot.timeMetaId, rallyCost: direct.snapshot.rallyCost,
           cost: direct.snapshot.rallyCost, power: direct.snapshot.power, level: direct.snapshot.level,
-          nodeKeys: direct.snapshot.nodeKeys, elapsedMs: 0, cameraMoved: false, gridVia: direct.gridVia || ''
+          nodeKeys: direct.snapshot.nodeKeys, cameraMoved: false, gridVia: direct.gridVia || ''
         });
         return { state: 'ready', snapshot: direct.snapshot, info: campPeekRt.last };
       }
@@ -23222,7 +23130,6 @@
     function startBlockOf(kind) {
       var k = (kind === 'camp') ? 'camp' : 'mob';
       var word = START_WORD[k] || ('开始打' + KIND_LABEL[k]);
-      var label = KIND_LABEL[k];
       if (runtime.locked) return { disabled: true, title: '已锁定，无法' + word, hint: '已锁定，无法' + word };
       var pack = cfgOf(k);
       if (!pack.profile) return { disabled: true, title: '未读取到当前登录档案，无法' + word, hint: '未读取到当前登录档案，无法' + word };
@@ -23408,8 +23315,6 @@
       var ss = sessions[k];
       if (!ss.running) return;
       if (enforceGuards('session-tick').length > 0) return;
-      var pack = cfgOf(k);
-      var cfg = pack.cfg;
       var now = Date.now();
       ss.tickCount++;
       ss.lastScanAt = now;
@@ -23468,7 +23373,6 @@
         searchId: SEARCH_ID[k],
         searchLevel: lv,
         levelLimit: lim.max,
-        limitVia: lim.via,
         npcUnlocked: (req && req.npcUnlocked !== undefined) ? req.npcUnlocked : null,
         unlockedVia: (req && req.unlockedVia) ? req.unlockedVia : ((lim && lim.unlockedVia) ? lim.unlockedVia : ''),
         unlockedChecked: (lim && lim.unlockedChecked !== undefined) ? !!lim.unlockedChecked : null,
@@ -23950,7 +23854,7 @@
       } catch (e0) { presets = []; }
       var allowed = (cfg.presetIds || []).slice();
       var heroIdx = null;
-      var anyBusy = 0, anyUnknown = 0, anySoldierEmpty = 0, anyNoHero = 0, anyArmyHit = 0, anyCapUnknown = 0;
+      var anyBusy = 0, anyUnknown = 0, anySoldierEmpty = 0, anyNoHero = 0, anyCapUnknown = 0;
       var usedPresetKeys = {}, usedHeroes = {};
       for (var i = 0; i < allowed.length; i++) {
         var key = String(allowed[i]);
@@ -24008,7 +23912,7 @@
           out.armyHeroVia = out.armyHeroVia || (ah.via || '');
           if (ah.checked) {
             out.armyHeroHits = ah.hits;
-            if (ah.hits > 0) { busy += ah.hits; anyArmyHit++; }
+            if (ah.hits > 0) { busy += ah.hits; }
           }
         }
         var plan = null;
@@ -24617,7 +24521,7 @@
         }
       }
       Logger.info(TAGS.sessionState, 'attack reply handler bind', {
-        bound: bound, via: attackMsgRt.via || 'none', msgKey: k.key, keyVia: k.via, err: attackMsgRt.err || '',
+        bound: bound, via: attackMsgRt.via || 'none', msgKey: k.key, err: attackMsgRt.err || '',
         note: 'GcArmySetout(417) 广播，仅记 mobcp/army-setout-broadcast，不做成功判定'
       });
       return bound;
@@ -24974,11 +24878,9 @@
           setoutType: st,
           id: attackMsgRt.lastReply.id, subId: attackMsgRt.lastReply.subId,
           chatShareParam: msg ? sampleFieldOf(safeFieldOf(msg, 'chatShareParam'), 1) : null,
-          unpackVia: res.via || '', unpackErr: res.err || '',
-          rawKeys: keys, rawSample: sample, replies: attackMsgRt.replies,
+          replies: attackMsgRt.replies,
           suppressedBroadcasts: mutedBc, logGapMs: ARMY_SETOUT_BROADCAST_LOG_GAP_MS,
-          msgKey: attackMsgRt.key, keyVia: attackMsgRt.keyVia,
-          pendingMob: !!attackRt.mob.pending, pendingCamp: !!attackRt.camp.pending,
+          msgKey: attackMsgRt.key, pendingMob: !!attackRt.mob.pending, pendingCamp: !!attackRt.camp.pending,
           cameraMoved: false
         });
       } else {
@@ -26095,7 +25997,6 @@
     var sessionTimer = null;
     var lastLayoutKey = '';
     var attempted = new Set();
-    var lastValues = {};
     var _logThrottleAt = {};
     function logThrottled(key, gapMs, fn) {
       var nowMs = Date.now();
@@ -26115,10 +26016,6 @@
       var prof = profOpt || profile();
       var raw = (prof && prof.rally) ? prof.rally : null;
       return normalizeRallyCached(raw);
-    }
-
-    function treasureOf(p) {
-      return p ? treasureCfgOf(p) : normalizeTreasure(null);
     }
 
     function canvasRect() {
@@ -29911,8 +29808,6 @@
             return;
           }
           var ratioPlan = null;
-          var capLeft = null;
-          try { capLeft = rallySystemQueueLimitNow(); } catch (eCl) { capLeft = null; }
           var pm0 = null;
           try { pm0 = normalPresetSoldierMapOf(p); } catch (ePm0) { pm0 = null; }
           try { ratioPlan = rallySoldierMapByRatio(availMap, (pm0 && pm0.total) ? pm0.total : null, { infantry: 1, cavalry: 1, archer: 8 }, (pm0 && pm0.map) ? pm0.map : null); } catch (eRp) { ratioPlan = null; }
@@ -30329,13 +30224,13 @@
           if (!a0 || out.busy) return;
           var a = (a0.marchData && typeof a0.marchData === 'object') ? a0.marchData : a0;
           if (!a || typeof a !== 'object') return;
-          // 只认「我方正在出征」的队伍：有 heros 字段，或有 endTime/totalTime/remainTime 的行军数据。
+          // 我方队伍（含 workType=RETURN 的回城队伍）：回城中武将在服务端仍算「在别的编队里出征」，
+          // 抢发会被拒 armysetoutfail05（真机 run-mybhowq8-a42o），所以 RETURN 也算 busy。
           var ownMarch = false;
           try {
             var hasHeroField = (a.heros !== undefined && a.heros !== null) || (a.heroIds !== undefined && a.heroIds !== null);
             var marchT = (a.endTime !== undefined && a.endTime !== null) || (a.totalTime !== undefined && a.totalTime !== null) || (a.remainTime !== undefined && a.remainTime !== null);
-            var wt = safeFieldOf(a, 'workType');
-            ownMarch = !!(hasHeroField || marchT) && String(wt === undefined || wt === null ? '' : wt).indexOf('RETURN') === -1;
+            ownMarch = !!(hasHeroField || marchT);
           } catch (eOm) { ownMarch = false; }
           if (!ownMarch) return;
           var hids = [];
@@ -30980,11 +30875,6 @@
       var nowS = protoServerNow();
       var target = (arrT !== null && arrT > 0) ? arrT : endT;
       if (nowS === null || target === null) {
-        var t2 = null;
-        try {
-          var ri = md.rallyInfo && typeof md.rallyInfo === 'object' ? md.rallyInfo : {};
-          t2 = protoNum(ri.moveTime);
-        } catch (e) { t2 = null; }
         return null;
       }
       var diffMs = target - nowS;
@@ -31575,7 +31465,6 @@
         var prof = profile();
         if (prof && prof.masterEnabled === false) { out.blocked = 'master-disabled'; return out; }
         var rcfg = rallyCfgOf(prof);
-        var pj = rcfg.protocolJoin || normalizeProtocolJoin(null, null);
         var tgtWould = protoEffectiveTargetTypesOf(rcfg);
         out.targetTypes = tgtWould.slice();
         if (tgtWould.length === 0) { out.blocked = 'no-target-type'; return out; }
@@ -32035,8 +31924,7 @@
         });
         var presetData2 = null;
         try { presetData2 = rallyPresetDataOf(); } catch (eP2) { presetData2 = null; }
-        var cacheNow = null;
-        try { cacheNow = rallyCacheLoad(); } catch (eC2) { cacheNow = null; }
+        try { rallyCacheLoad(); } catch (eC2) { warnSwallowed('52-session-join/rallyCacheLoad', eC2); }
         var _followBySource = { live: 0, storage: 0 };
         try {
           var _unionD = rallyFollowUnionOf((profile() && profile().rally ? normalizeRally(profile().rally, normalizeRally(null, null)) : normalizeRally(null, null)), proxy);
@@ -32098,7 +31986,7 @@
         if (lvBlk !== '') return lvBlk;
         if (typeof cand.arriveAt === 'number' && isFinite(cand.arriveAt)
           && typeof cand.lvbuActivityEndAt === 'number' && isFinite(cand.lvbuActivityEndAt)
-          && cand.arriveAt > cand.lvbuActivityEndAt) return 'lvbu-arrival-after-end';
+          && cand.arriveAt > Math.floor(cand.lvbuActivityEndAt / 1000) * 1000) return 'lvbu-arrival-after-end';
         if (typeof cand.leftSoldier !== 'number' || !isFinite(cand.leftSoldier)) return 'target-capacity-unknown';
         if (cand.leftSoldier < (cand.availSendTotal || 0)) return 'target-capacity-insufficient';
       }
@@ -32959,22 +32847,24 @@
     }
 
     // 吕布活动是否已开始（否则自动加入 / 自动发起都不动）：decode sanying_proxy.ts ·
-    // SanYingProxy.Ins.state === PsAllianceBossStatus.ACTIVING(3)（官方 boss 面板仅 ACTIVING 显示集结按钮 but_mass
-    // 与剩余时间倒计时 AllianceBossDes039(caclLeftTime(stageEndTime))）。state 只是推送缓存、会滞后
-    // （真机：state=CAN_START 时 massDatas 已有 46+ 吕布集结），故并看实时证据：本拍存在吕布集结
-    // （集结只可能在活动期出现）、allianceBossData 时间窗（activityStartTime<=now<activityEndTime，无开始时间时
-    // activityEndTime>now 即「开始后有剩余时间」）、stageEndTime 剩余时间；都没有 → 不放行。
+    // SanYingProxy.Ins.state === PsAllianceBossStatus.ACTIVING(3)（官方 UiAllianceBossMainPanel 仅 ACTIVING 显示
+    // but_mass 与倒计时 AllianceBossDes039(caclLeftTime(stageEndTime))）；未开始看 AllianceBossData.readying
+    // （MapDataManager.allianceBossData：activityStartTime && serverCurrTime < activityStartTime，GcReadyOpenPushHint 下发）。
+    // state 只是推送缓存、会滞后（真机：state=CAN_START 时已有 46+ 吕布集结），故并看实时证据；
+    // 但 READY(2) 期 activityStartTime 未到，stageEndTime 就是开战时刻、残留集结也不算已开始（真机 20:29 提前发起）。
     function lvbuActivityBlockOf(hint) {
       try {
         var sy = sanYingStateProbeOf();
         var nowSrv = sy.serverNow > 0 ? sy.serverNow : (protoServerNow() || Date.now());
-        var endAt = sy.activityEndTime > 0 ? sy.activityEndTime : 0;
+        var startAt = sy.activityStartTime || 0;
+        var endAt = sy.activityEndTime || 0;
         // 结束判据最高优先：活动结束时间已过 或 冷却态(COOLING=4) → 即使 state 残留 3、或还有残留吕布集结也不放行
         if (endAt > 0 && nowSrv >= endAt) return 'lvbu-activity-not-active';
         if (sy.state === 4) return 'lvbu-activity-not-active';
+        if (startAt ? nowSrv < startAt : sy.state === 2) return 'lvbu-activity-not-active';
         if (sy.state === 3) return '';
         if (hint && hint.hasLvbuCandidate) return '';
-        if (endAt > nowSrv && (sy.activityStartTime > 0 ? nowSrv >= sy.activityStartTime : true)) return '';
+        if (endAt > nowSrv) return '';
         if (sy.stageEndTime > nowSrv) return '';
         return sy.state != null ? 'lvbu-activity-not-active' : 'lvbu-activity-unknown';
       } catch (e0) { warnSwallowed('52c-session-lvbu-weak/lvbuActivityBlockOf', e0); return 'lvbu-activity-unknown'; }
@@ -33117,7 +33007,7 @@
         if (out.via === 'none') out.via = 'no-probe';
       }
       if (logThrottleOk('rally/weak-probe', 10000)) {
-        Logger.info('rally/weak-probe', 'lvbu weak probe', {
+        Logger.info('rally/weak-probe', 'weak', {
           found: out.found, remainSec: out.remainSec, text: out.text, via: out.via,
           source: out.source, buffCount: out.buffCount, buffTypes: out.buffTypes, activeBuffTypes: out.activeBuffTypes, error: out.error,
           state: out.state, stateName: out.stateName, activiyType: out.activiyType,
@@ -33385,7 +33275,6 @@
             presetCacheCount: (normalPick && typeof normalPick.scanned === 'number') ? normalPick.scanned : 0,
             skipped: ((normalPick && normalPick.skipped) || []).slice(0, 8),
             heroCheckVia: heroCheckFields.heroCheckVia,
-            heroCheckApplied: heroCheckFields.heroCheckApplied,
             heroBusyCount: heroCheckFields.heroBusyCount,
             heroMissingCount: heroCheckFields.heroMissingCount,
             heroUnknownCount: heroCheckFields.heroUnknownCount,
@@ -33436,7 +33325,6 @@
             ratioByClass: (pick.plan && pick.plan.ratioPlan && pick.plan.ratioPlan.byClass) ? pick.plan.ratioPlan.byClass : null,
             ratioWant: (pick.plan && pick.plan.ratioPlan && pick.plan.ratioPlan.want) ? pick.plan.ratioPlan.want : null,
             heroCheckVia: pick.heroCheck ? String(pick.heroCheck.via || '') : '',
-            heroCheckApplied: pick.heroCheck ? !!pick.heroCheck.apply : false,
             dynamic: !!pick.dynamic,
             heroTypes: pick.dynamicInfo && Array.isArray(pick.dynamicInfo.heroTypes) ? pick.dynamicInfo.heroTypes.slice() : null,
             capacity: pick.dynamicInfo ? pick.dynamicInfo.capacity : (pick.plan ? pick.plan.capacity : null),
@@ -33672,7 +33560,6 @@
         try { if (res && typeof res === 'object' && res.setoutType !== undefined && res.setoutType !== null) resSetoutType = String(res.setoutType.valueOf ? res.setoutType.valueOf() : res.setoutType); } catch (eSt2) { resSetoutType = null; }
         Logger.info('rally/proto-result', ok ? 'rally protocol join confirmed' : 'rally protocol join rejected', {
           uid: uidKey2,
-          dispatched: true,
           joined: !!ok,
           errCode: truncText(code === null || code === undefined ? '' : String(code), 80),
           reason: ok ? 'gcarmysetout' : 'gcarmysetout-reject',
@@ -33701,7 +33588,6 @@
         if (_setoutPending[pendKey]) delete _setoutPending[pendKey];
         Logger.info('rally/proto-result', 'rally protocol join failed', {
           uid: String(cand.uid),
-          dispatched: false,
           joined: false,
           errCode: truncText(sendErr || 'send-failed', 80),
           reason: 'send-failed',
@@ -33716,7 +33602,6 @@
         if (settled) return;
         settled = true;
         if (_setoutPending[pendKey]) delete _setoutPending[pendKey];
-        var joined = false;
         var auxVia = 'none';
         try {
           var px = protoProxy();
@@ -33731,7 +33616,6 @@
         } catch (e12) { auxVia = 'none'; }
         Logger.info('rally/proto-result', 'join dispatched (awaiting confirm)', {
           uid: uidKey2,
-          dispatched: true,
           joined: false,
           errCode: 'awaiting',
           reason: 'awaiting',
@@ -33765,7 +33649,7 @@
     var LVBU_LAUNCH_FALLBACK_MS = 5000;
     var _lvbuLaunchState = {
       lastSendAt: 0, sends: 0, lastResult: null, lastSkip: '', at: 0, skipLogged: {},
-      ownRallyActive: false, ownRallyLaunchAt: 0, ownRallySeen: false, ownRallySeenAt: 0, ownRallyEndedAt: 0
+      ownRallyActive: false, ownRallyLaunchAt: 0, ownRallySeen: false, ownRallySeenAt: 0, ownRallyEndedAt: 0, heroesFreeAt: 0
     };
     function protoAllianceSelfDataOf() {
       var out = { data: null, via: '', bossX: null, bossY: null, allianceId: '', bossFound: false };
@@ -33861,6 +33745,18 @@
         } else out.via = 'no-config-utils';
       } catch (eAll) { out.via = 'error'; }
       return out;
+    }
+    // 发起到达时间（只读毫秒）：官方 MBTUtil.getTroopsFormationEndTimeWithRally = serverCurrTime
+    // + 行军时间（getTroopsFormationTime，含 PVE 速度加成）+ 60*CfgAllianceWar.time。
+    function protoLvbuArriveAtOf(pr) {
+      try {
+        var mbt = sysExportOfTop(logicWinOf(), 'MBTUtil', ['chunks:///_virtual/map_battle_time.ts', 'map_battle_time.ts', 'MBTUtil']);
+        if (!mbt || typeof mbt.getTroopsFormationEndTimeWithRally !== 'function') {
+          if (logThrottleOk('lvbu/arrive-no-mbtutil', 60000)) Logger.warn('rally/lvbu-launch-arrive', 'MBTUtil unavailable', {});
+          return null;
+        }
+        return protoNum(mbt.getTroopsFormationEndTimeWithRally({ gridX: pr.bossX, gridY: pr.bossY }, false, 77, 0, (protoNum(pr.timeMetaId) || -1), -1, null));
+      } catch (eAt) { warnSwallowed('52d-session-setout-reply/protoLvbuArriveAtOf', eAt); return null; }
     }
     function protoLvbuLaunchProbe(reason) {
       var out = {
@@ -33996,20 +33892,19 @@
         out.skipReason = out.skip + '(' + (out.nodeVia || 'no-node') + '/' + (out.metaIdVia || 'no-meta-id') + ')';
       }
       if (!logThrottleOk('rally/lvbu-launch-probe|' + out.reason + '|' + out.skip, 10000)) return out;
-      Logger.info('rally/lvbu-launch-probe', 'lvbu launch probe', {
-        reason: out.reason, bossFound: out.bossFound, bossX: out.bossX, bossY: out.bossY, bossVia: out.bossVia,
-        allianceIdMask: out.allianceIdMask, isRallyNow: out.isRallyNow, isRallyVia: out.isRallyVia,
-        nodeFound: out.nodeFound, nodeVia: out.nodeVia, metaId: out.metaId, metaIdVia: out.metaIdVia,
+      Logger.info('rally/lvbu-launch-probe', 'probe', {
+        reason: out.reason, bossFound: out.bossFound, bossX: out.bossX, bossY: out.bossY,
+        allianceIdMask: out.allianceIdMask, isRallyNow: out.isRallyNow,
+        nodeVia: out.nodeVia, metaId: out.metaId, metaIdVia: out.metaIdVia,
         rallyTimeRaw: out.rallyTimeRaw, configIds: out.configIds.slice(),
         timeMetaId: out.timeMetaId, timeMetaVia: out.timeMetaVia, timeSourcesTried: out.timeSourcesTried.slice(),
         cfgAllianceWarFound: out.cfgAllianceWarFound, cfgAllianceWarVia: out.cfgAllianceWarVia,
         cfgTimeMin: out.cfgTimeMin, rallyTimeSec: out.rallyTimeSec, cfgWarId: out.cfgWarId,
-        cfgAllianceBossFound: out.cfgAllianceBossFound, cfgAllianceBossVia: out.cfgAllianceBossVia,
-        sanYingFound: out.sanYingFound, sanYingState: out.sanYingState, sanYingStateName: out.sanYingStateName,
+        sanYingState: out.sanYingState, sanYingStateName: out.sanYingStateName,
         readyOrOpen: out.readyOrOpen, activiyType: out.activiyType, stageEndTime: out.stageEndTime, coolendTime: out.coolendTime,
         bossActiving: out.bossActiving, bossReadying: out.bossReadying,
         activityStartTime: out.activityStartTime, activityEndTime: out.activityEndTime,
-        skip: out.skip, skipReason: out.skipReason, readOnly: true, sent: false
+        skip: out.skip, readOnly: true, sent: false
       });
       return out;
     }
@@ -35135,7 +35030,7 @@
       _lvbuLaunchState.skipLogged[key] = true;
       var f = { skip: String(skip || ''), reason: String(reason || '') };
       if (fields && typeof fields === 'object') Object.keys(fields).forEach(function (k) { f[k] = fields[k]; });
-      Logger.info('rally/lvbu-launch-reason', 'lvbu rally launch skipped', f);
+      Logger.info('rally/lvbu-launch-reason', 'lvbu launch skipped', f);
     }
     var _protoTickErrAt = {};
     function logRallyProtoTickError(phase, e) {
@@ -35202,6 +35097,14 @@
       out.bossY = probe.bossY;
       out.timeMetaId = probe.timeMetaId || '';
       out.timeMetaVia = probe.timeMetaVia || '';
+      // 到达时间 = 官方 MBTUtil.getTroopsFormationEndTimeWithRally（server + 行军 + 60×CfgAllianceWar.time）；
+      // 晚于活动结束（整秒，截掉毫秒；Math.floor 不用 ~~ 以免 2038 后 int32 溢出）→ 不发，与加入路径同口径。
+      var end0 = lvbuActivityEndTimeOf();
+      if (end0) {
+        var arr0 = protoLvbuArriveAtOf(probe);
+        out.arriveAt = arr0;
+        if (arr0 !== null && arr0 > Math.floor(end0 / 1000) * 1000) return bail('lvbu-arrival-after-end');
+      }
       // 自动发起：仅在「最强队自动发起」开关打开、最强队可用、己方名额空闲且武将不在行军时进入。
       var strongestSet = null;
       try { strongestSet = rallyStrongestHeroSetOf(pj); } catch (eSs) { strongestSet = null; }
@@ -35224,7 +35127,13 @@
         return bail('manual-launch', 'own-rally-manual-only(autoLaunchStrongest=false)');
       }
       if (strongestKey === '') return bail('strongest-not-set', 'protocolJoin.strongestPresetKey empty');
-      if (busyNow && busyNow.busy) return bail('strongest-heroes-busy', 'strongest heroes are marching');
+      if (busyNow && busyNow.busy) { _lvbuLaunchState.heroesFreeAt = -1; return bail('strongest-heroes-busy', 'heroes busy'); }
+      // 首次观测到武将空闲（回城结束）起再等 1 秒才发起：回城结束与服务端释放之间有时间差。
+      if (_lvbuLaunchState.heroesFreeAt === -1) _lvbuLaunchState.heroesFreeAt = now;
+      if (_lvbuLaunchState.heroesFreeAt > 0) {
+        if ((now - _lvbuLaunchState.heroesFreeAt) < 1000) return bail('strongest-heroes-busy', 'wait 1s');
+        _lvbuLaunchState.heroesFreeAt = 0;
+      }
       // 己方集结是独立名额，不受系统 6 队队列满限制；系统队列只用于自动加入。
       // 己方名额：发起后 active；状态可读时按集结消失 / 30s 宽限 / 最长 10 分钟释放；
       // 状态读不到（isRallyNow === null）时按 4-G B+C 用 5 秒兜底释放，避免 5 秒分支不可达。
@@ -35365,19 +35274,19 @@
         _lvbuLaunchState.ownRallyLaunchAt = now;
         _lvbuLaunchState.ownRallySeen = false;
         _lvbuLaunchState.queueUsedAtLaunch = (queue && typeof queue.rawUsed === 'number') ? queue.rawUsed : ((queue && typeof queue.used === 'number') ? queue.used : null);
-        Logger.info('rally/lvbu-launch', 'lvbu launched', {
+        Logger.info('rally/lvbu-launch', 'launch', {
           bossX: probe.bossX, bossY: probe.bossY, metaIdMask: protoMaskId(String(probe.metaId || '')),
           timeMetaId: String(timeMeta), timeMetaVia: out.timeMetaVia,
           setoutType: armyTypeLaunch, nodeType: bossNodeType, msgType: msgType,
           heroIdsMasked: strongHeroes.map(function (x) { return protoMaskId(x); }),
           soldierTotal: strongPlan.sendTotal, presetKey: strongestKey,
           weakPeriodEnabled: weakEnabled, weakFound: !!out.weakFound, weakRemainSec: out.weakRemainSec,
-          joinTeamsLimit: joinLimitNow, ownRallySlotMax: OWN_RALLY_SLOT_MAX, autoLaunch: true
+          joinTeamsLimit: joinLimitNow, ownRallySlotMax: OWN_RALLY_SLOT_MAX, autoLaunch: true, arriveAt: out.arriveAt
         });
       } catch (eSendL) {
         out.skip = 'send-failed';
         out.skipReason = truncText(errMsgOf(eSendL), 80);
-        Logger.warn('rally/lvbu-launch', 'lvbu launch fail', { err: out.skipReason, bossX: probe.bossX, bossY: probe.bossY, timeMetaId: String(timeMeta) });
+        Logger.warn('rally/lvbu-launch', 'launch fail', { err: out.skipReason, bossX: probe.bossX, bossY: probe.bossY, timeMetaId: String(timeMeta) });
       }
       _lvbuLaunchState.lastSkip = out.skip;
       if (out.sent) return out;
@@ -35616,7 +35525,6 @@
             used: queue ? queue.used : null, limit: queue ? queue.limit : null,
             systemQueueLimit: queue ? queue.limit : null,
             systemQueueUsed: queue ? queue.used : null,
-            systemQueueRemain: queue ? queue.remain : null,
             maxTeamsSource: 'system-queue',
             joinBlocked: 'queue-unknown'
           }, null, roundCard));
@@ -35628,8 +35536,7 @@
         logThrottled('rally/march-queue-full', 5000, function () {
           Logger.info('rally/march-queue-full', 'queue full', withTeamLimitFields({
             used: queue.used, limit: queue.limit, remain: queue.remain,
-            systemQueueLimit: queue.limit, systemQueueUsed: queue.used, systemQueueRemain: queue.remain,
-            maxTeamsSource: 'system-queue',
+            systemQueueLimit: queue.limit, systemQueueUsed: queue.used, maxTeamsSource: 'system-queue',
             joinBlocked: 'queue-full'
           }, queue ? queue.limit : null, roundCard));
         });
@@ -35757,8 +35664,7 @@
           logThrottled('rally/march-queue-full', 5000, function () {
             Logger.info('rally/march-queue-full', 'queue full', withTeamLimitFields({
               used: queue.used, limit: queue.limit, remain: queue.remain,
-              systemQueueLimit: queue.limit, systemQueueUsed: queue.used, systemQueueRemain: queue.remain,
-              maxTeamsSource: 'system-queue',
+              systemQueueLimit: queue.limit, systemQueueUsed: queue.used, maxTeamsSource: 'system-queue',
               joinBlocked: 'queue-full'
             }, sysQueue ? sysQueue.limit : null, protoJoinCardOf(cand)));
           });
@@ -35807,7 +35713,6 @@
           joinTargetVia: String(cand.joinTargetVia || ''),
           targetTypes: tgtTypesNow.slice(),
           officialAutoRemainSec: officialRemainRef,
-          officialAutoExpired: officialExpiredRef,
           initiatorRoleMask: cand.initiatorRoleMask,
           remainSec: cand.remainSec,
           arriveAt: (typeof cand.arriveAt === 'number' && isFinite(cand.arriveAt)) ? cand.arriveAt : null, lvbuActivityEndAt: (typeof cand.lvbuActivityEndAt === 'number' && isFinite(cand.lvbuActivityEndAt)) ? cand.lvbuActivityEndAt : null,
@@ -35827,7 +35732,6 @@
           usedPresetKeys: Object.keys(usedPresetRound).slice(0, 10),
           systemQueueLimit: sysQueue.limit,
           systemQueueUsed: sysQueue.used,
-          systemQueueRemain: sysQueue.remain,
           maxTeamsSource: 'system-queue'
         }, sysQueue ? sysQueue.limit : null, protoJoinCardOf(cand)));
         var teamLimCand = rallyJoinTeamLimitOf(protoJoinCardOf(cand), sysQueue.limit);
@@ -35921,8 +35825,7 @@
         if (queueLeft > 0 && stillUsable) out.followup = protoScheduleFollowup(queueLeft);
         Logger.info('rally/wake', 'send done', withTeamLimitFields({
           sent: sent, tried: tried, queueRemain: remainAfter, pollMs: pollMsNow,
-          systemQueueLimit: sysQueue.limit, systemQueueUsed: sysQueue.used, systemQueueRemain: sysQueue.remain,
-          maxTeamsSource: 'system-queue',
+          systemQueueLimit: sysQueue.limit, systemQueueUsed: sysQueue.used, maxTeamsSource: 'system-queue',
           joinTargetKey: roundCard,
           followupScheduled: !!out.followup, followupCall: followupFlag,
           stopReason: stopReason || '', wakeCount: runtime.rallyProtoFollowupCount || 0,
@@ -36061,7 +35964,6 @@
         manualDragHintShown: false
       };
       attempted = new Set();
-      lastValues = {};
       runtime.runningProfileId = runtime.searchSession.profileId || '';
       runtime.runningProfileMask = runtime.runningProfileId ? IdentityGate.maskPlayerId(runtime.runningProfileId) : '';
       Logger.info('session/profile', 'running profile anchored', { profile: runtime.runningProfileMask, mode: runtime.searchSession.mode || '' });
@@ -36446,7 +36348,7 @@
       if (!ctx) return;
       var rootNode = obs.item && obs.item._node ? obs.item._node : null;
       if (!rootNode) {
-        Logger.warn('rally/result', 'join failed: node missing', { key: truncText(obs.key, 80), dispatched: false, confirmed: false });
+        Logger.warn('rally/result', 'join failed: node missing', { key: truncText(obs.key, 80), confirmed: false });
         stopRallyTimer();
         return;
       }
@@ -36460,7 +36362,7 @@
       }
       if (!matched) {
         if (Date.now() - obs.startedAt > BUTTON_OBSERVE_MS) {
-          Logger.warn('rally/result', 'join failed: btn unstable', { key: truncText(obs.key, 80), dispatched: false, confirmed: false, seen: buttons.map(function (x) { return x.text; }).slice(0, 6) });
+          Logger.warn('rally/result', 'join failed: btn unstable', { key: truncText(obs.key, 80), confirmed: false, seen: buttons.map(function (x) { return x.text; }).slice(0, 6) });
           stopRallyTimer();
         }
         return;
@@ -36468,7 +36370,7 @@
       var pos = worldToClient(ctx, matched.node);
       if (!pos) {
         if (Date.now() - obs.startedAt > BUTTON_OBSERVE_MS) {
-          Logger.warn('rally/result', 'join no pos', { key: truncText(obs.key, 80), dispatched: false, confirmed: false });
+          Logger.warn('rally/result', 'join no pos', { key: truncText(obs.key, 80), confirmed: false });
           stopRallyTimer();
         }
         return;
@@ -36500,7 +36402,7 @@
       var disc = runtime.discovered;
       var canvasEl = disc ? disc.canvasEl : null;
       if (!canvasEl) {
-        Logger.warn('rally/result', 'join failed: no canvas', { key: truncText(obs.key, 80), dispatched: false, confirmed: false });
+        Logger.warn('rally/result', 'join failed: no canvas', { key: truncText(obs.key, 80), confirmed: false });
         return;
       }
       var ok = false;
@@ -36527,7 +36429,7 @@
             if (afterSlots && beforeSlots && afterSlots !== beforeSlots) confirmed = true;
           }
         } catch (e2) { warnSwallowed('53-session-launch-sweep/run', e2); }
-        Logger.info('rally/result', ok ? 'rally join dispatched' : 'rally join dispatch failed', { key: truncText(doneKey, 80), initiator: initiatorName, dispatched: !!ok, confirmed: !!confirmed });
+        Logger.info('rally/result', ok ? 'rally join dispatched' : 'rally join dispatch failed', { key: truncText(doneKey, 80), initiator: initiatorName, confirmed: !!confirmed });
         }
       });
     }
@@ -36658,8 +36560,6 @@
       var snap = isFollowupTick
         ? { viewport: null, engine: null, ctx: ctx }
         : diagSnapshotLight('tick-' + (source || ''));
-      var p = profile();
-      var tCfg = treasureOf(p);
       if (ss.treasureKinds && ss.treasureKinds.has('protect')) {
         var city = locateMainCity(ctx);
         if (!city || typeof city.x !== 'number') {
@@ -37786,7 +37686,7 @@
       if (!rt.active) return { ok: true, aborted: false };
       var elapsedMs = rt.startedAt ? Math.max(0, Date.now() - rt.startedAt) : 0;
       var restore = treasureSweepRestore(rt, 'finish:' + String(reason || ''));
-      var timerCleared = treasureSweepClearTimer(rt);
+      treasureSweepClearTimer(rt);
       rt.active = false;
       rt.lastEndAt = Date.now();
       rt.reason = String(reason || '');
@@ -37802,7 +37702,7 @@
       }
       rt.origin = null;
       Logger.info('treasure/sweep-stop', 'stop', {
-        sweep: true, reason: rt.reason, elapsedMs: elapsedMs, steps: rt.steps || 0, found: rt.found || 0,
+        sweep: true, reason: rt.reason, steps: rt.steps || 0, found: rt.found || 0,
         skippedCount: rt.skipped || 0, emptyStreak: rt.emptyStreak || 0, cooldownMs: treasureSweepCooldownNowMs(),
         mapBounds: rt.mapBounds || null, restored: !!restore.restored
       });
@@ -37813,9 +37713,8 @@
     function treasureSweepAbort(reason) {
       var rt = treasureSweepState();
       if (!rt.active) return { ok: true, aborted: false };
-      var elapsedMs = rt.startedAt ? Math.max(0, Date.now() - rt.startedAt) : 0;
       var restore = treasureSweepRestore(rt, 'abort:' + String(reason || ''));
-      var timerCleared = treasureSweepClearTimer(rt);
+      treasureSweepClearTimer(rt);
       rt.active = false;
       rt.lastEndAt = Date.now();
       rt.aborts = (rt.aborts || 0) + 1;
@@ -37827,7 +37726,7 @@
       }
       rt.origin = null;
       Logger.info('treasure/sweep-abort', 'abort', {
-        sweep: true, reason: String(reason || ''), elapsedMs: elapsedMs, steps: rt.steps || 0,
+        sweep: true, reason: String(reason || ''), steps: rt.steps || 0,
         restored: !!restore.restored, restoreErr: restore.err || '', abortCount: rt.aborts
       });
       try { if (typeof UiPanel !== 'undefined' && UiPanel && UiPanel.refreshSessionStatus) UiPanel.refreshSessionStatus(); } catch (eUi2) { }
@@ -38523,7 +38422,6 @@
     }
 
     var settingsRefreshFn = null;
-    var settingsProfileSelectEl = null;
     function refreshSettingsControls() {
       if (settingsRefreshFn) {
         try { settingsRefreshFn(); return; } catch (e) { }
@@ -38618,7 +38516,7 @@ function switchTab(name) {
       var header = el('div',
         'display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#020617;border-bottom:1px solid #1e293b;');
       var title = el('span', 'font-weight:bold;', 'sgbh-helper');
-      var ver = el('span', 'color:#94a3b8;font-size:11px;', ' 1.0.11 · ' + runtime.runId);
+      var ver = el('span', 'color:#94a3b8;font-size:11px;', ' 1.0.12 · ' + runtime.runId);
       title.appendChild(ver);
       var closeBtn = elc('button', TW.btnSm + ' flex-none', '关闭');
       closeBtn.type = 'button';
@@ -40193,7 +40091,6 @@ function switchTab(name) {
         refreshSessionStatus();
       }
       settingsRefreshFn = refreshSettingsControls;
-      settingsProfileSelectEl = profileSelect;
       refreshSettingsControls();
 
       var resultSessionWrap = elc('div', TW.card, '');
@@ -40838,9 +40735,6 @@ function switchTab(name) {
       treasureShareShell.setAttribute('data-sgbh-treasure-share', '');
       candLegacyShell.appendChild(treasureShareShell);
       resultSessionWrap.appendChild(candLegacyShell);
-      function ssKindsSize(ss) {
-        try { return ss && ss.treasureKinds ? ss.treasureKinds.size : 0; } catch (e) { return 0; }
-      }
       window.__sgbhRefreshSessionStatus = refreshSessionStatus;
       try {
         Scheduler.add({
@@ -41402,7 +41296,6 @@ function switchTab(name) {
           var hintDisplay = hintS ? 'block' : 'none';
           var hintTitle = '';
           var cnt = st.counts || {};
-          var cur = rows.length > 0 ? rows[0] : null;
           var cntText = '候选 ' + rows.length +
             ' · 搜索 ' + (cnt.searchCount || 0) + ' 次' +
             ' · 找到 ' + (cnt.foundCount || 0) + ' 次' +
@@ -42012,8 +41905,7 @@ function switchTab(name) {
 
   // 设置页：配置导入 / 导出卡（UI 副作用壳，纯逻辑在 17-config-io.js 的 ConfigIO）。
   var _uk = runtime.uiKit || {};
-  var elc = _uk.elc, el = _uk.el, TW = _uk.TW, swRowOf = _uk.swRowOf, fieldRow = _uk.fieldRow;
-  function enableRowIn(pane, chk, labelText) { chk.type = 'checkbox'; if (!chk.className || chk.className.indexOf('sgbh-sw') === -1) chk.className = 'sgbh-sw'; var row = swRowOf(chk, labelText || '启用'); pane.appendChild(row); return row; }
+  var elc = _uk.elc, TW = _uk.TW;
 
   var _configIoActions = null;
   function buildConfigIoCard(settingsPage, deps) {
@@ -42628,7 +42520,7 @@ function switchTab(name) {
         if (typeof SearchSession !== 'undefined' && SearchSession && typeof SearchSession._treasureSweepAbort === 'function') {
           SearchSession._treasureSweepAbort('hidden');
         } else if (runtime.treasureSweep && runtime.treasureSweep.active) {
-          Logger.info('treasure/sweep-abort', 'sweep aborted (hidden)', { sweep: true, reason: 'hidden', restored: false, cameraRestored: false, cameraMoved: true });
+          Logger.info('treasure/sweep-abort', 'sweep aborted (hidden)', { sweep: true, reason: 'hidden', restored: false, cameraMoved: true });
           runtime.treasureSweep.active = false;
           runtime.treasureSweep.lastEndAt = Date.now();
         }

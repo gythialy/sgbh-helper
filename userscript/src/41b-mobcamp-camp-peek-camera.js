@@ -79,8 +79,8 @@
             try {
               Logger.info(TAGS.campPeekRestore, 'camp peek ground fallback', {
                 candidateKey: String(candidateKey || ''), restored: !!out.restored,
-                restoreVia: out.restoreVia || out.via || '', err: out.err || '',
-                ground: out.ground || null, currentGround: out.currentGround || null, delta: out.delta || null,
+                err: out.err || '',
+                ground: out.ground || null, delta: out.delta || null,
                 restoreOffTarget: !!out.restoreOffTarget, cameraMoved: true, cameraRestored: !!out.restored
               });
             } catch (eL2) { warnSwallowed('41b-mobcamp-camp-peek-camera/groundRestore', eL2); }
@@ -103,7 +103,7 @@
       function backupOnceNow() {
         try {
           Logger.warn(TAGS.campPeekRestore, 'camera restore off target (backup restore once)', {
-            candidateKey: String(candidateKey || ''), restoreVia: out.restoreVia || out.via || '', delta: out.delta, cameraMoved: true
+            candidateKey: String(candidateKey || ''), delta: out.delta, cameraMoved: true
           });
         } catch (eWarn) { warnSwallowed('41b-mobcamp-camp-peek-camera/campPeekRestoreCamera', eWarn); }
         out.backupRestore = true;

@@ -232,11 +232,11 @@
           candidateKey: key, metaIdMask: info.metaIdMask, metaId: info.metaId,
           npcMetaVia: info.npcMetaVia, rallyTime: info.rallyTime, timeMetaId: info.timeMetaId,
           rallyCost: info.rallyCost, cost: info.rallyCost, power: info.power, level: info.level,
-          nodeKeys: info.nodeKeys, elapsedMs: elapsedMs, cameraMoved: true
+          nodeKeys: info.nodeKeys, cameraMoved: true
         });
       } else {
         Logger.info(TAGS.campPeekTimeout, 'camp peek timeout/failed', {
-          candidateKey: key, elapsedMs: elapsedMs, reason: (res && res.reason) ? res.reason : 'timeout',
+          candidateKey: key, reason: (res && res.reason) ? res.reason : 'timeout',
           gridVia: (res && res.gridVia) ? res.gridVia : '',
           attempts: info.attempts, maxAttempts: CAMP_PEEK_MAX_ATTEMPTS,
           targetGone: !!peekGone,
@@ -248,10 +248,7 @@
       }
       Logger.info(TAGS.campPeekRestore, 'camp peek camera restored', {
         candidateKey: key, ok: okFinal, restored: !!restore.restored, via: restore.via || '',
-        restoreVia: restore.restoreVia || restore.via || '',
-        err: restore.err || '', elapsedMs: elapsedMs,
-        cameraMoved: true, cameraRestored: !!restore.restored,
-        origin: info.originCamera, current: info.current, focusCleared: !!restore.focusCleared,
+        err: restore.err || '', cameraMoved: true, origin: info.originCamera, current: info.current, focusCleared: !!restore.focusCleared,
         delta: restore.delta || null,
         restoreOffTarget: !!restore.restoreOffTarget,
         backupRestore: !!restore.backupRestore
@@ -259,9 +256,7 @@
       if (!restore.restored && restore.err) {
         Logger.warn(TAGS.campPeekRestore, 'camp peek camera restore failed', {
           candidateKey: key, err: restore.err, origin: info.originCamera, current: info.current,
-          restoreVia: restore.restoreVia || restore.via || '',
-          ground: restore.ground || null, currentGround: restore.currentGround || null,
-          delta: restore.delta || null, restoreOffTarget: !!restore.restoreOffTarget,
+          ground: restore.ground || null, delta: restore.delta || null, restoreOffTarget: !!restore.restoreOffTarget,
           cameraMoved: true, cameraRestored: false
         });
       }
@@ -381,15 +376,12 @@
         restoreOffTarget: !!restore.restoreOffTarget
       };
       Logger.info(TAGS.campPeekAbort, 'camp peek aborted', {
-        candidateKey: key, reason: String(reason || ''), elapsedMs: elapsedMs,
-        restored: !!restore.restored, via: restore.via || '',
-        restoreVia: restore.restoreVia || restore.via || '', err: restore.err || '',
+        candidateKey: key, reason: String(reason || ''), restored: !!restore.restored, via: restore.via || '',
+        err: restore.err || '',
         origin: rt.last.originCamera, current: rt.last.current,
-        ground: restore.ground || null, currentGround: restore.currentGround || null,
-        delta: restore.delta || null, restoreOffTarget: !!restore.restoreOffTarget,
+        ground: restore.ground || null, delta: restore.delta || null, restoreOffTarget: !!restore.restoreOffTarget,
         backupRestore: !!restore.backupRestore,
-        cameraMoved: true, cameraRestored: !!restore.restored,
-        timerCleared: true, abortCount: rt.abortCount
+        cameraMoved: true, timerCleared: true, abortCount: rt.abortCount
       });
       notifyPanel();
       return { ok: true, aborted: true, restored: !!restore.restored, via: restore.via || '' };
@@ -426,7 +418,7 @@
           npcMetaVia: direct.snapshot.npcMetaVia, rallyTime: direct.snapshot.rallyTime,
           timeMetaId: direct.snapshot.timeMetaId, rallyCost: direct.snapshot.rallyCost,
           cost: direct.snapshot.rallyCost, power: direct.snapshot.power, level: direct.snapshot.level,
-          nodeKeys: direct.snapshot.nodeKeys, elapsedMs: 0, cameraMoved: false, gridVia: direct.gridVia || ''
+          nodeKeys: direct.snapshot.nodeKeys, cameraMoved: false, gridVia: direct.gridVia || ''
         });
         return { state: 'ready', snapshot: direct.snapshot, info: campPeekRt.last };
       }
@@ -568,7 +560,6 @@
     function startBlockOf(kind) {
       var k = (kind === 'camp') ? 'camp' : 'mob';
       var word = START_WORD[k] || ('开始打' + KIND_LABEL[k]);
-      var label = KIND_LABEL[k];
       if (runtime.locked) return { disabled: true, title: '已锁定，无法' + word, hint: '已锁定，无法' + word };
       var pack = cfgOf(k);
       if (!pack.profile) return { disabled: true, title: '未读取到当前登录档案，无法' + word, hint: '未读取到当前登录档案，无法' + word };
@@ -754,8 +745,6 @@
       var ss = sessions[k];
       if (!ss.running) return;
       if (enforceGuards('session-tick').length > 0) return;
-      var pack = cfgOf(k);
-      var cfg = pack.cfg;
       var now = Date.now();
       ss.tickCount++;
       ss.lastScanAt = now;
@@ -814,7 +803,6 @@
         searchId: SEARCH_ID[k],
         searchLevel: lv,
         levelLimit: lim.max,
-        limitVia: lim.via,
         npcUnlocked: (req && req.npcUnlocked !== undefined) ? req.npcUnlocked : null,
         unlockedVia: (req && req.unlockedVia) ? req.unlockedVia : ((lim && lim.unlockedVia) ? lim.unlockedVia : ''),
         unlockedChecked: (lim && lim.unlockedChecked !== undefined) ? !!lim.unlockedChecked : null,
@@ -1296,7 +1284,7 @@
       } catch (e0) { presets = []; }
       var allowed = (cfg.presetIds || []).slice();
       var heroIdx = null;
-      var anyBusy = 0, anyUnknown = 0, anySoldierEmpty = 0, anyNoHero = 0, anyArmyHit = 0, anyCapUnknown = 0;
+      var anyBusy = 0, anyUnknown = 0, anySoldierEmpty = 0, anyNoHero = 0, anyCapUnknown = 0;
       var usedPresetKeys = {}, usedHeroes = {};
       for (var i = 0; i < allowed.length; i++) {
         var key = String(allowed[i]);
@@ -1354,7 +1342,7 @@
           out.armyHeroVia = out.armyHeroVia || (ah.via || '');
           if (ah.checked) {
             out.armyHeroHits = ah.hits;
-            if (ah.hits > 0) { busy += ah.hits; anyArmyHit++; }
+            if (ah.hits > 0) { busy += ah.hits; }
           }
         }
         var plan = null;

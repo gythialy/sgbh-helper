@@ -154,10 +154,8 @@
   var SceneWalker = (function () {
     function walkActiveScene(ctxOrScene, cb, shouldDescend) {
       var scene = null;
-      var cc = null;
       if (ctxOrScene && ctxOrScene.scene) {
         scene = ctxOrScene.scene;
-        cc = ctxOrScene.cc || null;
       } else {
         scene = ctxOrScene;
       }
@@ -653,14 +651,10 @@
         runtime.currentProfileId = null;
         Logger.warn('identity/query-missing', 'no player ', {
           found: false,
-          valueLen: 0,
-          masked: '',
           matched: false
         });
         Logger.info('identity/query', 'pid query', {
           found: false,
-          valueLen: 0,
-          masked: '',
           matched: false
         });
         return { locked: true, wheelOnly: true, reason: '未找到角色ID节点（资料页/主页未加载），已锁定。', candidates: candidates };
@@ -669,7 +663,6 @@
       var matchedProfile = hasOwnOf(profiles, currentValue) ? profiles[currentValue] : null;
       Logger.info('identity/query', 'pid query', {
         found: true,
-        valueLen: currentValue.length,
         masked: maskPlayerId(currentValue),
         matched: !!matchedProfile
       });

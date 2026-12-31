@@ -78,12 +78,6 @@
       var row = goodsRowOf(metaId, preferAlliance), q = row && Number(row.quality);
       return isFinite(q) ? q : null;
     }
-    // decode 依据：alliance_caravan.ts / deliver_goods proxy · onPlunderLocationLost / getGoodsLocalData
-    // —— bePlunderCount >= caravanPlunderCount（回退 CaravanSetting.maxLootTime / 2）即不可再被掠夺。
-    function plunderCapOf(metaId) {
-      var v = parseInt(String((goodsRowOf(metaId, true) || {}).caravanPlunderCount), 10);
-      return v > 0 ? v : 2;
-    }
     function listOf(mgr) {
       if (!mgr) return { other: [], alliance: null };
       var other = [];
@@ -929,8 +923,7 @@
         Logger.info('caravan/location-request', 'caravan location request (read-only)', {
           reason: String(reason || ''), kind: kind, packet: pktName,
           wagonIdMask: locMaskId(wagonId), allianceIdMask: locMaskId(allianceId),
-          metaId: r.metaId || '', msgKey: mk.key, keyVia: mk.via,
-          int64Via: i64.via, sgVia: locSg._via || '',
+          metaId: r.metaId || '', msgKey: mk.key, int64Via: i64.via, sgVia: locSg._via || '',
           caravanIdVia: cidVia, allianceIdVia: aidVia,
           rawMissing: (!cidRaw || (kind === 'alliance' && !aidRaw)),
           rawKinds: { idRaw: locRawKindOf(r.idRaw), caravanIdRaw: locRawKindOf(r.caravanIdRaw), tradeIdRaw: locRawKindOf(r.tradeIdRaw), allianceIdRaw: locRawKindOf(r.allianceIdRaw) },
@@ -1244,8 +1237,7 @@
         if (!pkt) { out.skipped++; bump('ctor-failed'); continue; }
         try { pkt.caravanId = rawObj || int64ArgOfTop(cid).arg; } catch (e3) { out.skipped++; bump('fill-failed'); continue; }
         var okSend = false;
-        var errS = '';
-        try { mm.sendMsg(pkt, mk.key); okSend = true; } catch (e4) { errS = truncText(errMsgOf(e4), 60); }
+        try { mm.sendMsg(pkt, mk.key); okSend = true; } catch (e4) { warnSwallowed('31-caravan/sendSetout', e4); }
         if (!okSend) { out.skipped++; bump('send-failed'); continue; }
         now = Date.now();
         caravanDetail.sentAt[cid] = now;
@@ -1278,8 +1270,6 @@
       var lists = listOf(found.mgr);
       var out = [];
       var maxLootTime = localSettingNumOf(found.mgr, 'maxLootTime');
-      var mapArmyCached = 0;
-      var selfSkipped = 0;
       function pushOne(w, kind) {
         try {
           if (!w) return;
@@ -1306,7 +1296,7 @@
             if (ownerCand === null && w && w.roleInfo && typeof w.roleInfo === 'object' && w.roleInfo.roleId !== undefined && w.roleInfo.roleId !== null) ownerCand = w.roleInfo.roleId;
             if (ownerCand !== null) ownerRaw = idTextOf(ownerCand) || String(ownerCand);
           } catch (eOwn) { warnSwallowed('31-caravan/pushOne#owner', eOwn); }
-          if (selfIdTextOf() !== '' && ownerRaw !== '' && ownerRaw === selfIdTextOf()) { selfSkipped++; return; }
+          if (selfIdTextOf() !== '' && ownerRaw !== '' && ownerRaw === selfIdTextOf()) return;
           var preferAlliance = (kind === 'alliance') || /ALLIANCE_CARAVAN_TRADE/i.test(_armyType);
           var q = goodsQualityOf(metaId, preferAlliance);
           var _qs = (q !== null && q !== undefined) ? 'config' : 'unknown';
@@ -1315,7 +1305,6 @@
           var robCount = (w && w.personalRobCount !== undefined && w.personalRobCount !== null) ? protoNum(w.personalRobCount) : null;
           var remainRob = null;
           var remainRobParts = [];
-          var plCap = plunderCapOf(metaId);
           if (maxLootTime !== null && bePlunder !== null) remainRobParts.push(maxLootTime - bePlunder);
           if (robLimit !== null && robLimit > 0 && robCount !== null) remainRobParts.push(robLimit - robCount);
           if (remainRobParts.length > 0) remainRob = Math.min.apply(null, remainRobParts);
@@ -1359,8 +1348,7 @@
             source: 'protoList'
           });
           try {
-            var maLoc = wagonMapArmyLocOf(w, caravanId, kind);
-            if (maLoc) mapArmyCached++;
+            wagonMapArmyLocOf(w, caravanId, kind);
           } catch (eMaLoc) { warnSwallowed('31-caravan/pushOne', eMaLoc); }
         } catch (e) { warnSwallowed('31-caravan/pushOne', e); }
       }

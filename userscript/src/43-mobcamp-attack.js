@@ -481,7 +481,7 @@
         }
       }
       Logger.info(TAGS.sessionState, 'attack reply handler bind', {
-        bound: bound, via: attackMsgRt.via || 'none', msgKey: k.key, keyVia: k.via, err: attackMsgRt.err || '',
+        bound: bound, via: attackMsgRt.via || 'none', msgKey: k.key, err: attackMsgRt.err || '',
         note: 'GcArmySetout(417) 广播，仅记 mobcp/army-setout-broadcast，不做成功判定'
       });
       return bound;
@@ -838,11 +838,9 @@
           setoutType: st,
           id: attackMsgRt.lastReply.id, subId: attackMsgRt.lastReply.subId,
           chatShareParam: msg ? sampleFieldOf(safeFieldOf(msg, 'chatShareParam'), 1) : null,
-          unpackVia: res.via || '', unpackErr: res.err || '',
-          rawKeys: keys, rawSample: sample, replies: attackMsgRt.replies,
+          replies: attackMsgRt.replies,
           suppressedBroadcasts: mutedBc, logGapMs: ARMY_SETOUT_BROADCAST_LOG_GAP_MS,
-          msgKey: attackMsgRt.key, keyVia: attackMsgRt.keyVia,
-          pendingMob: !!attackRt.mob.pending, pendingCamp: !!attackRt.camp.pending,
+          msgKey: attackMsgRt.key, pendingMob: !!attackRt.mob.pending, pendingCamp: !!attackRt.camp.pending,
           cameraMoved: false
         });
       } else {

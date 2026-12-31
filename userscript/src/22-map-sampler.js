@@ -434,20 +434,19 @@
         else if (instanceId) key = type + '|' + coordText + '|' + firstLabel;
         else key = type + '|' + coordText + '|' + firstLabel;
         var existing = null;
-        var existingKey = '';
         if (instanceId) {
           runtime.mapRegistry.forEach(function (v, k) {
-            if (!existing && v.instanceId && String(v.instanceId) === instanceId) { existing = v; existingKey = k; }
+            if (!existing && v.instanceId && String(v.instanceId) === instanceId) { existing = v; }
           });
         }
         if (!existing && type === 'caravan' && nodeKey) {
           runtime.mapRegistry.forEach(function (v, k) {
-            if (!existing && v.type === 'caravan' && v.nodeKey && String(v.nodeKey) === nodeKey) { existing = v; existingKey = k; }
+            if (!existing && v.type === 'caravan' && v.nodeKey && String(v.nodeKey) === nodeKey) { existing = v; }
           });
         }
         if (!existing) {
           var direct = runtime.mapRegistry.get(key);
-          if (direct) { existing = direct; existingKey = key; }
+          if (direct) { existing = direct; }
         }
         if (existing) {
           existing.lastSeen = now;

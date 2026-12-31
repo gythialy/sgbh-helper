@@ -651,7 +651,6 @@
     }
 
     var settingsRefreshFn = null;
-    var settingsProfileSelectEl = null;
     function refreshSettingsControls() {
       if (settingsRefreshFn) {
         try { settingsRefreshFn(); return; } catch (e) { }
@@ -746,7 +745,7 @@ function switchTab(name) {
       var header = el('div',
         'display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#020617;border-bottom:1px solid #1e293b;');
       var title = el('span', 'font-weight:bold;', 'sgbh-helper');
-      var ver = el('span', 'color:#94a3b8;font-size:11px;', ' 1.0.11 · ' + runtime.runId);
+      var ver = el('span', 'color:#94a3b8;font-size:11px;', ' 1.0.12 · ' + runtime.runId);
       title.appendChild(ver);
       var closeBtn = elc('button', TW.btnSm + ' flex-none', '关闭');
       closeBtn.type = 'button';

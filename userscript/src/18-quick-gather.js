@@ -1195,8 +1195,7 @@
           try {
             Logger.info('quickgather/run', 'qg finished', {
               code: CODES.E_ALL_GATHERING, reason: 'all-gathering', cap: QG_MAX_GATHER_TEAMS,
-              resCount: effSearch.effective, existingGather: effSearch.existingCount,
-              pendingGather: effSearch.pendingCount, sentRes: (run.sentRes || []).slice(),
+              resCount: effSearch.effective, sentRes: (run.sentRes || []).slice(),
               sent: run.sent, skipped: run.skipped, normalEnd: true
             });
           } catch (eLe) { warnSwallowed('18-quick-gather/onSearchResult#cap', eLe); }
@@ -1274,8 +1273,7 @@
           try {
             Logger.info('quickgather/run', 'qg finished', {
               code: CODES.E_ALL_GATHERING, reason: 'all-gathering', cap: QG_MAX_GATHER_TEAMS,
-              resCount: effNow.effective, existingGather: effNow.existingCount, pendingGather: effNow.pendingCount,
-              sentRes: (run.sentRes || []).slice(), sent: run.sent, skipped: run.skipped, normalEnd: true
+              resCount: effNow.effective, sentRes: (run.sentRes || []).slice(), sent: run.sent, skipped: run.skipped, normalEnd: true
             });
           } catch (eLc) { warnSwallowed('18-quick-gather/onQuickGatherMapUpdate#cap', eLc); }
           run.target = null;

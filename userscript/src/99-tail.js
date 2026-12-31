@@ -20,7 +20,7 @@
         if (typeof SearchSession !== 'undefined' && SearchSession && typeof SearchSession._treasureSweepAbort === 'function') {
           SearchSession._treasureSweepAbort('hidden');
         } else if (runtime.treasureSweep && runtime.treasureSweep.active) {
-          Logger.info('treasure/sweep-abort', 'sweep aborted (hidden)', { sweep: true, reason: 'hidden', restored: false, cameraRestored: false, cameraMoved: true });
+          Logger.info('treasure/sweep-abort', 'sweep aborted (hidden)', { sweep: true, reason: 'hidden', restored: false, cameraMoved: true });
           runtime.treasureSweep.active = false;
           runtime.treasureSweep.lastEndAt = Date.now();
         }

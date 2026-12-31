@@ -339,6 +339,16 @@ console.log('\n=== L-ARR: 自动参与吕布集结：到达时间晚于活动结
   eq(b.env.sentPackets.filter((x) => x.key === 411).length, 0, 'L-ARR12 没有加入包发出');
   eq(b.ctx.findLogs('rally/proto-skip').filter((l) => l.fields && l.fields.reason === 'lvbu-arrival-after-end').length, 1,
     'L-ARR13 超时目标跳过热路径留痕');
+  // 整秒截断：结束时间带毫秒（END+834）→ 阈值 END 整秒；到达 END+500 应拦（不截断会放行）
+  const sysMs = { 'chunks:///_virtual/MapDataManager.ts': { MapDataManager: { instance: { allianceBossData: {
+    activing: true, readying: false, activityStartTime: NOW - 1000, activityEndTime: END + 834, x: 713, y: 188
+  } } } } };
+  sysMs.get = (k) => sysMs[k];
+  const aMs = boot({ presets: [P], strongest: '', allowed: [P.presetKey], soldiers: { '11013': 2000 }, heroes, system: sysMs,
+    proxy: { massDatas: [lvMass('7700000000090004', END + 500)], isRally: () => false, autoRallyInfo: { heroInfo: [], soldierMap: {} } } });
+  aMs.rt.rallyProtoLastSendAt = 0;
+  const rMs = aMs.S._protoMaybeSend(null, aMs.S._protoCandidatesFromProxy(aMs.env.win.cc.AllianceWarProxy, null), {});
+  eq(rMs.sent, 0, 'L-ARR14 结束时间截掉毫秒：到达 END+500ms > END 整秒 → 不加入');
 }
 
 console.log('\n=== L-D: 兵种比例（弓优先，不超预设兵种与容量）===');
@@ -1144,11 +1154,14 @@ console.log('\n=== L-ACT: 吕布活动开始门禁（多源：state / 有吕布�
     const r = a.S._protoMaybeSend(null, cands, {});
     return { a, r };
   };
-  // 候选路径：本拍存在吕布集结 = 活动已开始的最强实时证据（state 滞后也不拦）
-  [[1, 'CAN_START'], [2, 'READY']].forEach(([st, nm]) => {
-    const x = sendOf({ state: st });
-    eq(x.r.sent, 1, 'L-ACT-' + st + ' state=' + st + '(' + nm + ') 滞后但有吕布集结 → 放行');
-  });
+  // 候选路径：state=1(CAN_START) 滞后但本拍已有吕布集结 → 放行；
+  // READY(2) 是准备期（官方 UiAllianceBossMainPanel 仅 ACTIVING 显示 but_mass），期间残留集结不算已开始证据。
+  const c1 = sendOf({ state: 1 });
+  eq(c1.r.sent, 1, 'L-ACT-1 state=1(CAN_START) 滞后但有吕布集结 → 放行');
+  const c2 = sendOf({ state: 2 });
+  eq(c2.r.sent, 0, 'L-ACT-2 state=2(READY) 准备期有吕布集结 → 不加入');
+  eq(c2.a.ctx.findLogs('rally/proto-skip').filter((l) => (l.fields || {}).reason === 'lvbu-activity-not-active').length, 1,
+    'L-ACT-2b 记 skip 原因 lvbu-activity-not-active');
   // 结束判据优先：COOLING(4) / 活动结束时间已过 → 即使还有残留吕布集结也不放行
   const e4 = sendOf({ state: 4 });
   eq(e4.r.sent, 0, 'L-ACT-4 state=4(COOLING) 活动已结束 → 有残留集结也不发');
@@ -1162,8 +1175,8 @@ console.log('\n=== L-ACT: 吕布活动开始门禁（多源：state / 有吕布�
   eq(e2.a.ctx.findLogs('rally/proto-skip').filter((l) => (l.fields || {}).reason === 'lvbu-activity-not-active').length, 1,
     'L-ACT-E2b 跳过原因是 lvbu-activity-not-active（门禁先于 lvbu-arrival-after-end）');
   eq(sendOf({ state: null }).r.sent, 1, 'L-ACT-U 无 state 无 boss 但有吕布集结 → 放行');
-  eq(sendOf({ state: null, boss: { activing: true, readying: false, activityStartTime: NOW + 60000, activityEndTime: NOW + 300000, x: 713, y: 188 } }).r.sent, 1,
-    'L-ACT-W2 时间窗未到但有吕布集结 → 仍放行（有集结即已开始）');
+  eq(sendOf({ state: null, boss: { activing: true, readying: false, activityStartTime: NOW + 60000, activityEndTime: NOW + 300000, x: 713, y: 188 } }).r.sent, 0,
+    'L-ACT-W2 开战时间未到（activityStartTime 在未来）→ 有吕布集结也不加入');
 
   const mkLaunch = (over) => {
     const a = boot({ presets: [P], strongest: P.presetKey, allowed: [], soldiers: { '11013': 2000 }, heroes, system: sysOf(over),
@@ -1197,7 +1210,7 @@ console.log('\n=== L-ACT: 吕布活动开始门禁（多源：state / 有吕布�
   const boss = (startOff, endOff) => ({ activing: true, readying: false, activityStartTime: NOW + startOff, activityEndTime: NOW + endOff, x: 713, y: 188 });
   eq(launchOf({ state: 3, boss: boss(-300000, -1000) }).r.skip, 'lvbu-activity-not-active', 'L-ACT-E3 自动发起同判据（state=3 + 已结束 → 跳过）');
   eq(launchOf({ state: null, boss: boss(-1000, 300000) }).r.sent, true, 'L-ACT-W1 无 state、时间窗已开始 → 放行');
-  eq(launchOf({ state: null, boss: boss(60000, 300000) }).r.skip, 'lvbu-activity-unknown', 'L-ACT-W3 时间窗未到（无候选）→ 拦（unknown）');
+  eq(launchOf({ state: null, boss: boss(60000, 300000) }).r.skip, 'lvbu-activity-not-active', 'L-ACT-W3 时间窗未到（无候选）→ 拦（not-active）');
   eq(launchOf({ state: null, boss: boss(-300000, -1000) }).r.skip, 'lvbu-activity-not-active', 'L-ACT-W4 时间窗已结束 → 拦（not-active）');
   const endOnly = (endOff) => ({ activing: true, readying: false, activityEndTime: NOW + endOff, x: 713, y: 188 });
   eq(launchOf({ state: null, boss: endOnly(300000) }).r.sent, true, 'L-ACT-W5 无开始时间、剩余时间 > 0 → 放行');
@@ -1206,6 +1219,19 @@ console.log('\n=== L-ACT: 吕布活动开始门禁（多源：state / 有吕布�
   lEnd.rt.protoLvbuCount = 5;
   eq(lEnd.S._protoLvbuLaunchMaybe(null, { source: 'l-act-ended' }).skip, 'lvbu-activity-not-active', 'L-ACT-W8 活动结束时间已过 → 即使有候选 hint 也不发起');
   eq(launchOf({ state: 1, stageEndTime: NOW + 120000 }).r.sent, true, 'L-ACT-W7 state 滞后但 stageEndTime 剩余时间 > 0 → 放行');
+  // 真机 run-mybhowq8-a42o（2026-12-31 20:27/20:29）：state=2 READY、activityStartTime=stageEndTime=开战时刻（未来 38s）、
+  // activityEndTime=null、READY 期仍有吕布集结（lvBuCount=1）→ 两次提前发起。READY 期一律不发起。
+  const readyBoss = { activing: false, readying: true, activityStartTime: NOW + 38000, activityEndTime: null, x: 713, y: 188 };
+  const early = launchOf({ state: 2, stageEndTime: NOW + 38000, boss: readyBoss });
+  eq([early.r.sent, early.r.skip].join('/'), 'false/lvbu-activity-not-active', 'L-ACT-R1 真机 READY 场景（stageEndTime=开战时刻）→ 自动发起拦');
+  eq(pkts(early.a), 0, 'L-ACT-R2 真机 READY 场景 0 个 411 出征包');
+  const earlyHint = mkLaunch({ state: 2, stageEndTime: NOW + 38000, boss: readyBoss });
+  earlyHint.rt.protoLvbuCount = 1;
+  eq(earlyHint.S._protoLvbuLaunchMaybe(null, { source: 'l-act-ready-hint' }).sent, false, 'L-ACT-R3 READY 期有候选 hint 也不发起');
+  const readyNoTime = launchOf({ state: 2, stageEndTime: NOW + 38000 });
+  eq([readyNoTime.r.sent, readyNoTime.r.skip].join('/'), 'false/lvbu-activity-not-active', 'L-ACT-R4 无 boss 时间窗时 state=2(READY) 仍拦');
+  const startedNow = launchOf({ state: 3, stageEndTime: NOW + 60000, boss: { activing: true, readying: false, activityStartTime: NOW - 1000, activityEndTime: NOW + 600000, x: 713, y: 188 } });
+  eq(startedNow.r.sent, true, 'L-ACT-R5 开战后（state=3、activityStartTime 已过）正常发起');
   // 非吕布（普通集结）不受活动门禁影响
   const normalMass = {
     uid: '7700000000095002', nodeType: 6, armyType: 19, state: 2, selfJoin: false, carry: 0, collectTime: 0, endTime: NOW + 200000,
@@ -1227,6 +1253,94 @@ console.log('\n=== L-ACT: 吕布活动开始门禁（多源：state / 有吕布�
   offA.prof.rally.protocolJoin.autoLaunchStrongest = false;
   eq(offA.S._protoLvbuLaunchMaybe(null, { source: 'l-act-off' }).skip, 'manual-launch', 'L-ACT-L9 自动发起关 → skip manual-launch');
   eq(((offA.ctx.findLogs('rally/lvbu-launch-reason').pop() || {}).fields || {}).skip, 'manual-launch', 'L-ACT-L10 manual-launch 也留痕');
+  // L-ACT-HB：回城队伍（workType=RETURN）里的最强队武将也算 busy；回城结束后再等 1 秒才发起
+  // （真机 run-mybhowq8-a42o：集结刚消失就抢发 → 服务端 armysetoutfail05「武将在别的编队里出征了」）
+  {
+    const clock = makeClock(NOW);
+    const a = boot({ presets: [P], strongest: P.presetKey, allowed: [], soldiers: { '11013': 2000 }, heroes, system: sysOf({ state: 3 }),
+      proxy: { massDatas: [lvMass('7700000000095001')], isRally: () => false, autoRallyInfo: { heroInfo: [], soldierMap: {} } } }, { Date: clock.FakeDate });
+    a.env.win.cc.AllianceData = { data: { selfAllianceData: { id: '880000001', bossX: 12, bossY: 34 } } };
+    a.env.win.cc.MapGridContent = { instance: { getGrid() { return { occupyData: { metaId: '100507', rallyTime: '301|302', nodeType: 31 } }; } } };
+    const cu = a.env.win.cc.ConfigUtils;
+    a.env.win.cc.ConfigUtils = {
+      GetRawConfigById(t, id) { if (String(id) === '100507') return { id: 100507, rallyTime: '301|302', time: 5 }; return cu.GetRawConfigById(t, id); },
+      GetCfgRawList(t) { return cu.GetCfgRawList(t); }
+    };
+    a.prof.rally.protocolJoin.autoLaunchStrongest = true;
+    a.S._lvbuLaunchState().lastSendAt = 0;
+    a.S._lvbuLaunchState().skipLogged = {};
+    a.S._lvbuLaunchState().heroesBusyAt = 0;
+    a.rt.protoLvbuCount = 0;
+    a.env.win.cc.MapArmyManager = { armyDatas: [{ heros: ['2304'], workType: 'RETURN' }] };
+    const rBusy = a.S._protoLvbuLaunchMaybe(null, { source: 'hb-busy' });
+    eq([rBusy.sent, rBusy.skip].join('/'), 'false/strongest-heroes-busy', 'L-ACT-HB1 回城队伍里的最强队武将算 busy → 不发起');
+    eq(pkts(a), 0, 'L-ACT-HB2 busy 时 0 个 411 包');
+    a.env.win.cc.MapArmyManager = { armyDatas: [] };
+    clock.advance(500);
+    const rWait = a.S._protoLvbuLaunchMaybe(null, { source: 'hb-wait' });
+    eq([rWait.sent, rWait.skip].join('/'), 'false/strongest-heroes-busy', 'L-ACT-HB3 首次观测到空闲（t+0.5s）仍等待 1s');
+    eq(pkts(a), 0, 'L-ACT-HB4 等待期 0 个 411 包');
+    clock.advance(500);
+    eq(a.S._protoLvbuLaunchMaybe(null, { source: 'hb-wait2' }).skip, 'strongest-heroes-busy', 'L-ACT-HB5 空闲后 1s 未满（t+1.0s）仍等待');
+    clock.advance(500);
+    const rGo = a.S._protoLvbuLaunchMaybe(null, { source: 'hb-go' });
+    eq(rGo.sent, true, 'L-ACT-HB6 空闲满 1s（t+1.5s）放行发起');
+    eq(pkts(a), 1, 'L-ACT-HB7 满 1s 后恰好 1 个 411 包');
+  }
+  // L-ACT-AR：发起到达时间（服务器时间 + CfgAllianceWar.time）晚于活动结束（整秒）→ 不发
+  {
+    const arBoss = (endOff) => ({ activing: true, readying: false, activityStartTime: NOW - 300000, activityEndTime: NOW + endOff, x: 713, y: 188 });
+    const mkAr = (over) => {
+      const a = boot({ presets: [P], strongest: P.presetKey, allowed: [], soldiers: { '11013': 2000 }, heroes, system: sysOf(over),
+        proxy: { massDatas: [lvMass('7700000000095001')], isRally: () => false, autoRallyInfo: { heroInfo: [], soldierMap: {} } } });
+      a.env.win.cc.AllianceData = { data: { selfAllianceData: { id: '880000001', bossX: 12, bossY: 34 } } };
+      a.env.win.cc.MapGridContent = { instance: { getGrid() { return { occupyData: { metaId: '100507', rallyTime: '301|302', nodeType: 31 } }; } } };
+      const cu = a.env.win.cc.ConfigUtils;
+      a.env.win.cc.ConfigUtils = {
+        GetRawConfigById(t, id) {
+          if (String(id) === '100507') return { id: 100507, rallyTime: '301|302', time: 5 };
+          if (String(id) === '301') return { id: 301, time: 5 };
+          return cu.GetRawConfigById(t, id);
+        },
+        GetCfgRawList(t) { return cu.GetCfgRawList(t); }
+      };
+      a.prof.rally.protocolJoin.autoLaunchStrongest = true;
+      a.S._lvbuLaunchState().lastSendAt = 0;
+      a.S._lvbuLaunchState().skipLogged = {};
+      a.rt.protoLvbuCount = 0;
+      a.arCalls = [];
+      a.arRet = NOW + 300000;
+      a.env.win.System['chunks:///_virtual/map_battle_time.ts'] = { MBTUtil: { getTroopsFormationEndTimeWithRally: (nd, tr, at, aa, tm) => { a.arCalls.push([nd.gridX, nd.gridY, at, tm].join(',')); return a.arRet; } } };
+      return a;
+    };
+    const arProbe = mkAr({ state: 3 }).S._protoLvbuLaunchProbe('ar-probe');
+    eq(arProbe.rallyTimeSec, 300, 'L-ACT-AR0 CfgAllianceWar.time=5 → rallyTimeSec=300');
+    eq(mkAr({ state: 3 }).S._protoLvbuLaunchProbe('ar-probe2').rallyTimeSec, 300, 'L-ACT-AR0b 探针 rallyTimeSec 恒为 300');
+    const aEnd = mkAr({ state: 3, boss: arBoss(60000) });
+    const rEnd = aEnd.S._protoLvbuLaunchMaybe(null, { source: 'ar-end' });
+    eq([rEnd.sent, rEnd.skip].join('/'), 'false/lvbu-arrival-after-end', 'L-ACT-AR1 到达时间（now+300s）晚于活动结束 → 不发起');
+    eq(pkts(aEnd), 0, 'L-ACT-AR2 到达时间晚于活动结束 → 0 个 411 包');
+    const aOk = mkAr({ state: 3, boss: arBoss(3600000) });
+    eq(aOk.S._protoLvbuLaunchMaybe(null, { source: 'ar-ok' }).sent, true, 'L-ACT-AR3 到达时间早于活动结束 → 正常发起');
+    eq(aEnd.arCalls[0], '12,34,77,301', 'L-ACT-AR4 调官方 getTroopsFormationEndTimeWithRally 的实参（boss 坐标 / armyType=77 / timeMetaId=301）');
+    eq(rEnd.arriveAt, NOW + 300000, 'L-ACT-AR5 结果带 arriveAt（供日志追溯）');
+    // 整秒截断：结束 20:50:00.834 → 阈值 20:50:00.000；到达 20:50:00.500 应被拦（不截断则会放行）
+    const aMs = mkAr({ state: 3, boss: arBoss(300834) });
+    aMs.arRet = NOW + 300500;
+    eq(aMs.S._protoLvbuLaunchMaybe(null, { source: 'ar-ms' }).skip, 'lvbu-arrival-after-end', 'L-ACT-AR6 结束时间截掉毫秒：到达 300.5s > 300.000s → 拦');
+    const aEq = mkAr({ state: 3, boss: arBoss(300834) });
+    aEq.arRet = NOW + 300000;
+    eq(aEq.S._protoLvbuLaunchMaybe(null, { source: 'ar-eq' }).sent, true, 'L-ACT-AR7 到达 == 整秒阈值 → 放行');
+    // 2038 后秒级时间戳超 int32：Math.floor 正常，~~ 会溢出成负数 → 门禁恒拦
+    const aFar = mkAr({ state: 3, boss: arBoss(3000000000000 - NOW) });
+    eq(aFar.S._protoLvbuLaunchMaybe(null, { source: 'ar-far' }).sent, true, 'L-ACT-AR8 远期结束时间（超 int32）仍正常放行（Math.floor 不溢出）');
+    // MBTUtil 缺失：门禁 fail-open（不拦）但留 WARN
+    const aNoMbt = mkAr({ state: 3, boss: arBoss(3600000) });
+    delete aNoMbt.env.win.System['chunks:///_virtual/map_battle_time.ts'];
+    aNoMbt.ctx.clearLogs();
+    eq(aNoMbt.S._protoLvbuLaunchMaybe(null, { source: 'ar-nombt' }).sent, true, 'L-ACT-AR9 无 MBTUtil 时门禁跳过（fail-open）仍发起');
+    ok(aNoMbt.ctx.findLogs('rally/lvbu-launch-arrive').length >= 1, 'L-ACT-AR10 无 MBTUtil 记 WARN 留痕');
+  }
 }
 
 console.log('\n----------------------------------------');

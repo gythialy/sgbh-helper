@@ -298,8 +298,6 @@
             return;
           }
           var ratioPlan = null;
-          var capLeft = null;
-          try { capLeft = rallySystemQueueLimitNow(); } catch (eCl) { capLeft = null; }
           var pm0 = null;
           try { pm0 = normalPresetSoldierMapOf(p); } catch (ePm0) { pm0 = null; }
           try { ratioPlan = rallySoldierMapByRatio(availMap, (pm0 && pm0.total) ? pm0.total : null, { infantry: 1, cavalry: 1, archer: 8 }, (pm0 && pm0.map) ? pm0.map : null); } catch (eRp) { ratioPlan = null; }
@@ -716,13 +714,13 @@
           if (!a0 || out.busy) return;
           var a = (a0.marchData && typeof a0.marchData === 'object') ? a0.marchData : a0;
           if (!a || typeof a !== 'object') return;
-          // 只认「我方正在出征」的队伍：有 heros 字段，或有 endTime/totalTime/remainTime 的行军数据。
+          // 我方队伍（含 workType=RETURN 的回城队伍）：回城中武将在服务端仍算「在别的编队里出征」，
+          // 抢发会被拒 armysetoutfail05（真机 run-mybhowq8-a42o），所以 RETURN 也算 busy。
           var ownMarch = false;
           try {
             var hasHeroField = (a.heros !== undefined && a.heros !== null) || (a.heroIds !== undefined && a.heroIds !== null);
             var marchT = (a.endTime !== undefined && a.endTime !== null) || (a.totalTime !== undefined && a.totalTime !== null) || (a.remainTime !== undefined && a.remainTime !== null);
-            var wt = safeFieldOf(a, 'workType');
-            ownMarch = !!(hasHeroField || marchT) && String(wt === undefined || wt === null ? '' : wt).indexOf('RETURN') === -1;
+            ownMarch = !!(hasHeroField || marchT);
           } catch (eOm) { ownMarch = false; }
           if (!ownMarch) return;
           var hids = [];

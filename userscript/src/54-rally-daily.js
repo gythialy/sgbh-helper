@@ -596,7 +596,7 @@
       if (!rt.active) return { ok: true, aborted: false };
       var elapsedMs = rt.startedAt ? Math.max(0, Date.now() - rt.startedAt) : 0;
       var restore = treasureSweepRestore(rt, 'finish:' + String(reason || ''));
-      var timerCleared = treasureSweepClearTimer(rt);
+      treasureSweepClearTimer(rt);
       rt.active = false;
       rt.lastEndAt = Date.now();
       rt.reason = String(reason || '');
@@ -612,7 +612,7 @@
       }
       rt.origin = null;
       Logger.info('treasure/sweep-stop', 'stop', {
-        sweep: true, reason: rt.reason, elapsedMs: elapsedMs, steps: rt.steps || 0, found: rt.found || 0,
+        sweep: true, reason: rt.reason, steps: rt.steps || 0, found: rt.found || 0,
         skippedCount: rt.skipped || 0, emptyStreak: rt.emptyStreak || 0, cooldownMs: treasureSweepCooldownNowMs(),
         mapBounds: rt.mapBounds || null, restored: !!restore.restored
       });
@@ -623,9 +623,8 @@
     function treasureSweepAbort(reason) {
       var rt = treasureSweepState();
       if (!rt.active) return { ok: true, aborted: false };
-      var elapsedMs = rt.startedAt ? Math.max(0, Date.now() - rt.startedAt) : 0;
       var restore = treasureSweepRestore(rt, 'abort:' + String(reason || ''));
-      var timerCleared = treasureSweepClearTimer(rt);
+      treasureSweepClearTimer(rt);
       rt.active = false;
       rt.lastEndAt = Date.now();
       rt.aborts = (rt.aborts || 0) + 1;
@@ -637,7 +636,7 @@
       }
       rt.origin = null;
       Logger.info('treasure/sweep-abort', 'abort', {
-        sweep: true, reason: String(reason || ''), elapsedMs: elapsedMs, steps: rt.steps || 0,
+        sweep: true, reason: String(reason || ''), steps: rt.steps || 0,
         restored: !!restore.restored, restoreErr: restore.err || '', abortCount: rt.aborts
       });
       try { if (typeof UiPanel !== 'undefined' && UiPanel && UiPanel.refreshSessionStatus) UiPanel.refreshSessionStatus(); } catch (eUi2) { }

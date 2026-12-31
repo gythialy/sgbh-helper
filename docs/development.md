@@ -56,8 +56,9 @@ node userscript/build.mjs --dist    # 拼装并用 oxc-minify 生成 userscript/
 node userscript/build.mjs --check   # 完整门禁：产物一致 + 语法 + 分发件 + gzip 上限 + lint/门禁
 node tools/analyze-caravan-log.mjs <log.jsonl> [--json]  # 把导出日志压成马车摘要（≤60 行 / JSON），不打印原始日志行
 npm run lint                        # oxlint + 热路径扫描 + 空 catch 门禁
-node tests/run-all.mjs              # 17 个测试套件汇总
+node tests/run-all.mjs              # 18 个测试套件汇总
 npm run gate                        # 日常门禁：dist + check + lint + 全量测试（推荐）
+# 以下三条桌面命令仅公开仓 gythialy/sgbh-helper 有；私有仓 package.json 已移除
 npm run gate:release                # 发布门禁：gate + desktop build + verify（仅发布前）
 node desktop/build.mjs              # 当前平台打包到 desktop/dist/
 node desktop/verify.mjs             # 桌面产物机检（必须与 build 成对）
@@ -80,7 +81,7 @@ node desktop/verify.mjs             # 桌面产物机检（必须与 build 成�
 - 日常验证跑 `npm run gate`，不要直接跑单个 `node tests/test-*.mjs`（会输出上千条 PASS 污染上下文）；全量测试由 `tests/run-all.mjs` 并行执行并只输出每套件汇总。
 - 覆盖优先走真实入口与真实协议调用链；断言必须在回滚对应修复时失败，不能只断言“函数存在”或过宽阈值。
 - 断言总数与逐套件 PASS 数只在 `docs/dev-notes.md` §6 维护；其他文档只引用，不复制数字。
-- 当前套件为 17 个测试文件；新增测试文件需加入 `tests/run-all.mjs`。
+- 当前套件为 18 个测试文件；新增测试文件需加入 `tests/run-all.mjs`。
 
 ## 4. 编码与运行约定
 

@@ -15,7 +15,7 @@
   "rules": {
     "no-undef": "error",
     "no-redeclare": "error",
-    "no-unused-vars": "off",
+    "no-unused-vars": ["error", { "args": "none", "caughtErrors": "none", "varsIgnorePattern": "^_" }],
     "no-empty": "off"
   }
 }

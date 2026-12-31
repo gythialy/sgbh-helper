@@ -2,7 +2,7 @@
 // @name         sgbh-helper
 // @namespace    https://www.wanyiwan.top/
 // @license      CC BY-NC 4.0
-// @version      1.0.11
+// @version      1.0.12
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAMAAABg3Am1AAAASFBMVEUPFyoAAADx9fkzQVUSGi0QGCsyQFQzQVUzQVUsOU0SGi7i5+s6QlLp7PEQGCoAAAAuO08xQ1UhLD8zQVUrOEwzQVYzQVU1Q1ffae9KAAAAGHRSTlP/AP///////PP///////8B/zn/9v+S9TVS2Hi4AAABsUlEQVR42p2Wi66DIAyGmRUvgBc6sO//pgcRHTjd1tNkyQL9+NuOtYjHhU1E1hJNV3vivEDWdwtEWzpv6QtAvoPCOk8fAPLBpXGIqpayVoiuCQve3gDkW4Aea5FZjT1Am6u8AArB9Eq8mQpIR++AfUKDUlzYiA087Rmw7eXxSWSG1pZA8He3/iEVdxAbQE9wUnww6eBJLyDk2yvx0UJUW+YR8NCc/eVZUDXgd4BawNO20dqclhBaSoCHfixPM7qqtClVxz5KBIAAyq06uK+m65MEUASCQHG8MlUyo4qTooRYS5RnYAZtdgWjB1NIhEKJh4XmkHZaD9Ex+VfVoLU7Qm3ABsDDsSK2oweFARtQDZvQse1CTOKRR5RiMesXLVIuOo/pIaYlA3BIPnr7RD3MgUkURT3qk9srbxUKuwKvcs9XwFwCFkDmV8IY1LurRmPyKyIBLB9gh8ROeuqYZWX/cPyrwb587OvN/gNx/qL2f01g7ZO8NsNuZGuhZlarZDfjL+Phot1HYuYMlDSyxruRtdiboYi/D0X+2L0f7PTh6WB5T4f9cZKg7ofHyU7F58/l1h9KqiDAq9jP5AAAAABJRU5ErkJggg==
 // @description  SGBH helper: wheel routing, key bindings, identity gate, manual-session map search and read-only treasure probes for wanyiwan.top/game/sgbhsd.
 // @match        https://www.wanyiwan.top/game/*

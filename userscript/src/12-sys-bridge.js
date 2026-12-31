@@ -47,7 +47,7 @@
     if (hit && hit.length > 0) return hit.slice();
     return ['chunks:///_virtual/' + n + '.ts', n + '.ts', n];
   }
-  var SCRIPT_VERSION = '1.0.11';
+  var SCRIPT_VERSION = '1.0.12';
   var _modLogThrottleAt = {};
   function logThrottleOk(key, gapMs) {
     var nowMs = Date.now();

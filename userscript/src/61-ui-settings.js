@@ -1414,6 +1414,5 @@
         refreshSessionStatus();
       }
       settingsRefreshFn = refreshSettingsControls;
-      settingsProfileSelectEl = profileSelect;
       refreshSettingsControls();
 

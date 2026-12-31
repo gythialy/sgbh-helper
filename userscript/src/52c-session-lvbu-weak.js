@@ -155,22 +155,24 @@
     }
 
     // 吕布活动是否已开始（否则自动加入 / 自动发起都不动）：decode sanying_proxy.ts ·
-    // SanYingProxy.Ins.state === PsAllianceBossStatus.ACTIVING(3)（官方 boss 面板仅 ACTIVING 显示集结按钮 but_mass
-    // 与剩余时间倒计时 AllianceBossDes039(caclLeftTime(stageEndTime))）。state 只是推送缓存、会滞后
-    // （真机：state=CAN_START 时 massDatas 已有 46+ 吕布集结），故并看实时证据：本拍存在吕布集结
-    // （集结只可能在活动期出现）、allianceBossData 时间窗（activityStartTime<=now<activityEndTime，无开始时间时
-    // activityEndTime>now 即「开始后有剩余时间」）、stageEndTime 剩余时间；都没有 → 不放行。
+    // SanYingProxy.Ins.state === PsAllianceBossStatus.ACTIVING(3)（官方 UiAllianceBossMainPanel 仅 ACTIVING 显示
+    // but_mass 与倒计时 AllianceBossDes039(caclLeftTime(stageEndTime))）；未开始看 AllianceBossData.readying
+    // （MapDataManager.allianceBossData：activityStartTime && serverCurrTime < activityStartTime，GcReadyOpenPushHint 下发）。
+    // state 只是推送缓存、会滞后（真机：state=CAN_START 时已有 46+ 吕布集结），故并看实时证据；
+    // 但 READY(2) 期 activityStartTime 未到，stageEndTime 就是开战时刻、残留集结也不算已开始（真机 20:29 提前发起）。
     function lvbuActivityBlockOf(hint) {
       try {
         var sy = sanYingStateProbeOf();
         var nowSrv = sy.serverNow > 0 ? sy.serverNow : (protoServerNow() || Date.now());
-        var endAt = sy.activityEndTime > 0 ? sy.activityEndTime : 0;
+        var startAt = sy.activityStartTime || 0;
+        var endAt = sy.activityEndTime || 0;
         // 结束判据最高优先：活动结束时间已过 或 冷却态(COOLING=4) → 即使 state 残留 3、或还有残留吕布集结也不放行
         if (endAt > 0 && nowSrv >= endAt) return 'lvbu-activity-not-active';
         if (sy.state === 4) return 'lvbu-activity-not-active';
+        if (startAt ? nowSrv < startAt : sy.state === 2) return 'lvbu-activity-not-active';
         if (sy.state === 3) return '';
         if (hint && hint.hasLvbuCandidate) return '';
-        if (endAt > nowSrv && (sy.activityStartTime > 0 ? nowSrv >= sy.activityStartTime : true)) return '';
+        if (endAt > nowSrv) return '';
         if (sy.stageEndTime > nowSrv) return '';
         return sy.state != null ? 'lvbu-activity-not-active' : 'lvbu-activity-unknown';
       } catch (e0) { warnSwallowed('52c-session-lvbu-weak/lvbuActivityBlockOf', e0); return 'lvbu-activity-unknown'; }
@@ -313,7 +315,7 @@
         if (out.via === 'none') out.via = 'no-probe';
       }
       if (logThrottleOk('rally/weak-probe', 10000)) {
-        Logger.info('rally/weak-probe', 'lvbu weak probe', {
+        Logger.info('rally/weak-probe', 'weak', {
           found: out.found, remainSec: out.remainSec, text: out.text, via: out.via,
           source: out.source, buffCount: out.buffCount, buffTypes: out.buffTypes, activeBuffTypes: out.activeBuffTypes, error: out.error,
           state: out.state, stateName: out.stateName, activiyType: out.activiyType,

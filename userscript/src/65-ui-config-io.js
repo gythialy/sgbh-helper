@@ -1,7 +1,6 @@
   // 设置页：配置导入 / 导出卡（UI 副作用壳，纯逻辑在 17-config-io.js 的 ConfigIO）。
   var _uk = runtime.uiKit || {};
-  var elc = _uk.elc, el = _uk.el, TW = _uk.TW, swRowOf = _uk.swRowOf, fieldRow = _uk.fieldRow;
-  function enableRowIn(pane, chk, labelText) { chk.type = 'checkbox'; if (!chk.className || chk.className.indexOf('sgbh-sw') === -1) chk.className = 'sgbh-sw'; var row = swRowOf(chk, labelText || '启用'); pane.appendChild(row); return row; }
+  var elc = _uk.elc, TW = _uk.TW;
 
   var _configIoActions = null;
   function buildConfigIoCard(settingsPage, deps) {

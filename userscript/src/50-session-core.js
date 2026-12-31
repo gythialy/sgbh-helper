@@ -2,7 +2,6 @@
     var sessionTimer = null;
     var lastLayoutKey = '';
     var attempted = new Set();
-    var lastValues = {};
     var _logThrottleAt = {};
     function logThrottled(key, gapMs, fn) {
       var nowMs = Date.now();
@@ -22,10 +21,6 @@
       var prof = profOpt || profile();
       var raw = (prof && prof.rally) ? prof.rally : null;
       return normalizeRallyCached(raw);
-    }
-
-    function treasureOf(p) {
-      return p ? treasureCfgOf(p) : normalizeTreasure(null);
     }
 
     function canvasRect() {

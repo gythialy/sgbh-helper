@@ -1512,8 +1512,8 @@
           _treasureSavedSig = sigNow;
           _treasureSavedAt = Date.now();
           if (logThrottleOk('treasure/saved:save', 3000)) Logger.info('treasure/saved', 'candidates snapshot saved', {
-            event: 'save', reason: writeReason, savedCount: wrote.count, mergedCount: resultList.length,
-            droppedExpired: droppedExpired, droppedSuppressed: droppedSuppressed, droppedUnknownState: droppedUnknownState,
+            event: 'save', reason: writeReason, mergedCount: resultList.length,
+            droppedUnknownState: droppedUnknownState,
             ok: wrote.ok, why: wrote.why || ''
           });
         }
@@ -1523,9 +1523,9 @@
         if (mergeSig !== _treasureSavedMergeSig) {
           _treasureSavedMergeSig = mergeSig;
           if (logThrottleOk('treasure/saved:merge', 5000)) Logger.info('treasure/saved', 'treasure merged with saved', {
-            event: 'merge', reason: String(restoreReason || ''), savedCount: savedCount, liveCount: liveCount,
+            event: 'merge', reason: String(restoreReason || ''), liveCount: liveCount,
             mergedCount: resultList.length, restoredFromSaved: savedRestoredCount,
-            droppedExpired: droppedExpired, droppedSuppressed: droppedSuppressed, droppedUnknownState: droppedUnknownState,
+            droppedUnknownState: droppedUnknownState,
             ownGotoSkipped: stat.ownGotoSkipped || 0, locked: !!runtime.locked
           });
         }
@@ -1540,7 +1540,7 @@
         _treasureScanLogSig = scanLogSig;
         Logger.debug('treasure/scan', 'treasure scan done', {
           rawCount: resultList.length, self: stat.self, ally: stat.ally, rob: stat.rob,
-          droppedExpired: stat.droppedExpired || 0, droppedUnknownState: droppedUnknownState, droppedDone: stat.droppedDone || 0,
+          droppedUnknownState: droppedUnknownState, droppedDone: stat.droppedDone || 0,
           droppedStaleUnverified: stat.droppedStaleUnverified || 0,
           errors: errors.slice(0, 6)
         });
@@ -1930,7 +1930,7 @@
           _treasureSavedAt = Date.now();
           Logger.info('treasure/saved', 'treasure snapshot', {
             event: 'save', reason: String(reason || 'button'), key: TREASURE_SAVED_KEY,
-            profile: treasureSavedMask(pidS), savedCount: wrote.count, ok: wrote.ok, why: wrote.why || ''
+            profile: treasureSavedMask(pidS), ok: wrote.ok, why: wrote.why || ''
           });
         } catch (eSnap) { warnSwallowed('23-panel-queries/saveTreasureSnapshot', eSnap); }
       }
@@ -2123,7 +2123,7 @@
         var wrote = treasureSavedWrite(pidS, runtime.candidatesStore.treasure || [], String(reason || 'manual'));
         Logger.info('treasure/saved', 'treasure snapshot saved', {
           event: 'save', reason: String(reason || 'manual'), key: TREASURE_SAVED_KEY,
-          profile: treasureSavedMask(pidS), savedCount: wrote.count, ok: wrote.ok, why: wrote.why || ''
+          profile: treasureSavedMask(pidS), ok: wrote.ok, why: wrote.why || ''
         });
         return wrote;
       },

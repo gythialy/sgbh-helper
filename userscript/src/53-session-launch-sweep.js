@@ -4,7 +4,7 @@
       _lvbuLaunchState.skipLogged[key] = true;
       var f = { skip: String(skip || ''), reason: String(reason || '') };
       if (fields && typeof fields === 'object') Object.keys(fields).forEach(function (k) { f[k] = fields[k]; });
-      Logger.info('rally/lvbu-launch-reason', 'lvbu rally launch skipped', f);
+      Logger.info('rally/lvbu-launch-reason', 'lvbu launch skipped', f);
     }
     var _protoTickErrAt = {};
     function logRallyProtoTickError(phase, e) {
@@ -71,6 +71,14 @@
       out.bossY = probe.bossY;
       out.timeMetaId = probe.timeMetaId || '';
       out.timeMetaVia = probe.timeMetaVia || '';
+      // 到达时间 = 官方 MBTUtil.getTroopsFormationEndTimeWithRally（server + 行军 + 60×CfgAllianceWar.time）；
+      // 晚于活动结束（整秒，截掉毫秒；Math.floor 不用 ~~ 以免 2038 后 int32 溢出）→ 不发，与加入路径同口径。
+      var end0 = lvbuActivityEndTimeOf();
+      if (end0) {
+        var arr0 = protoLvbuArriveAtOf(probe);
+        out.arriveAt = arr0;
+        if (arr0 !== null && arr0 > Math.floor(end0 / 1000) * 1000) return bail('lvbu-arrival-after-end');
+      }
       // 自动发起：仅在「最强队自动发起」开关打开、最强队可用、己方名额空闲且武将不在行军时进入。
       var strongestSet = null;
       try { strongestSet = rallyStrongestHeroSetOf(pj); } catch (eSs) { strongestSet = null; }
@@ -93,7 +101,13 @@
         return bail('manual-launch', 'own-rally-manual-only(autoLaunchStrongest=false)');
       }
       if (strongestKey === '') return bail('strongest-not-set', 'protocolJoin.strongestPresetKey empty');
-      if (busyNow && busyNow.busy) return bail('strongest-heroes-busy', 'strongest heroes are marching');
+      if (busyNow && busyNow.busy) { _lvbuLaunchState.heroesFreeAt = -1; return bail('strongest-heroes-busy', 'heroes busy'); }
+      // 首次观测到武将空闲（回城结束）起再等 1 秒才发起：回城结束与服务端释放之间有时间差。
+      if (_lvbuLaunchState.heroesFreeAt === -1) _lvbuLaunchState.heroesFreeAt = now;
+      if (_lvbuLaunchState.heroesFreeAt > 0) {
+        if ((now - _lvbuLaunchState.heroesFreeAt) < 1000) return bail('strongest-heroes-busy', 'wait 1s');
+        _lvbuLaunchState.heroesFreeAt = 0;
+      }
       // 己方集结是独立名额，不受系统 6 队队列满限制；系统队列只用于自动加入。
       // 己方名额：发起后 active；状态可读时按集结消失 / 30s 宽限 / 最长 10 分钟释放；
       // 状态读不到（isRallyNow === null）时按 4-G B+C 用 5 秒兜底释放，避免 5 秒分支不可达。
@@ -234,19 +248,19 @@
         _lvbuLaunchState.ownRallyLaunchAt = now;
         _lvbuLaunchState.ownRallySeen = false;
         _lvbuLaunchState.queueUsedAtLaunch = (queue && typeof queue.rawUsed === 'number') ? queue.rawUsed : ((queue && typeof queue.used === 'number') ? queue.used : null);
-        Logger.info('rally/lvbu-launch', 'lvbu launched', {
+        Logger.info('rally/lvbu-launch', 'launch', {
           bossX: probe.bossX, bossY: probe.bossY, metaIdMask: protoMaskId(String(probe.metaId || '')),
           timeMetaId: String(timeMeta), timeMetaVia: out.timeMetaVia,
           setoutType: armyTypeLaunch, nodeType: bossNodeType, msgType: msgType,
           heroIdsMasked: strongHeroes.map(function (x) { return protoMaskId(x); }),
           soldierTotal: strongPlan.sendTotal, presetKey: strongestKey,
           weakPeriodEnabled: weakEnabled, weakFound: !!out.weakFound, weakRemainSec: out.weakRemainSec,
-          joinTeamsLimit: joinLimitNow, ownRallySlotMax: OWN_RALLY_SLOT_MAX, autoLaunch: true
+          joinTeamsLimit: joinLimitNow, ownRallySlotMax: OWN_RALLY_SLOT_MAX, autoLaunch: true, arriveAt: out.arriveAt
         });
       } catch (eSendL) {
         out.skip = 'send-failed';
         out.skipReason = truncText(errMsgOf(eSendL), 80);
-        Logger.warn('rally/lvbu-launch', 'lvbu launch fail', { err: out.skipReason, bossX: probe.bossX, bossY: probe.bossY, timeMetaId: String(timeMeta) });
+        Logger.warn('rally/lvbu-launch', 'launch fail', { err: out.skipReason, bossX: probe.bossX, bossY: probe.bossY, timeMetaId: String(timeMeta) });
       }
       _lvbuLaunchState.lastSkip = out.skip;
       if (out.sent) return out;
@@ -485,7 +499,6 @@
             used: queue ? queue.used : null, limit: queue ? queue.limit : null,
             systemQueueLimit: queue ? queue.limit : null,
             systemQueueUsed: queue ? queue.used : null,
-            systemQueueRemain: queue ? queue.remain : null,
             maxTeamsSource: 'system-queue',
             joinBlocked: 'queue-unknown'
           }, null, roundCard));
@@ -497,8 +510,7 @@
         logThrottled('rally/march-queue-full', 5000, function () {
           Logger.info('rally/march-queue-full', 'queue full', withTeamLimitFields({
             used: queue.used, limit: queue.limit, remain: queue.remain,
-            systemQueueLimit: queue.limit, systemQueueUsed: queue.used, systemQueueRemain: queue.remain,
-            maxTeamsSource: 'system-queue',
+            systemQueueLimit: queue.limit, systemQueueUsed: queue.used, maxTeamsSource: 'system-queue',
             joinBlocked: 'queue-full'
           }, queue ? queue.limit : null, roundCard));
         });
@@ -626,8 +638,7 @@
           logThrottled('rally/march-queue-full', 5000, function () {
             Logger.info('rally/march-queue-full', 'queue full', withTeamLimitFields({
               used: queue.used, limit: queue.limit, remain: queue.remain,
-              systemQueueLimit: queue.limit, systemQueueUsed: queue.used, systemQueueRemain: queue.remain,
-              maxTeamsSource: 'system-queue',
+              systemQueueLimit: queue.limit, systemQueueUsed: queue.used, maxTeamsSource: 'system-queue',
               joinBlocked: 'queue-full'
             }, sysQueue ? sysQueue.limit : null, protoJoinCardOf(cand)));
           });
@@ -676,7 +687,6 @@
           joinTargetVia: String(cand.joinTargetVia || ''),
           targetTypes: tgtTypesNow.slice(),
           officialAutoRemainSec: officialRemainRef,
-          officialAutoExpired: officialExpiredRef,
           initiatorRoleMask: cand.initiatorRoleMask,
           remainSec: cand.remainSec,
           arriveAt: (typeof cand.arriveAt === 'number' && isFinite(cand.arriveAt)) ? cand.arriveAt : null, lvbuActivityEndAt: (typeof cand.lvbuActivityEndAt === 'number' && isFinite(cand.lvbuActivityEndAt)) ? cand.lvbuActivityEndAt : null,
@@ -696,7 +706,6 @@
           usedPresetKeys: Object.keys(usedPresetRound).slice(0, 10),
           systemQueueLimit: sysQueue.limit,
           systemQueueUsed: sysQueue.used,
-          systemQueueRemain: sysQueue.remain,
           maxTeamsSource: 'system-queue'
         }, sysQueue ? sysQueue.limit : null, protoJoinCardOf(cand)));
         var teamLimCand = rallyJoinTeamLimitOf(protoJoinCardOf(cand), sysQueue.limit);
@@ -790,8 +799,7 @@
         if (queueLeft > 0 && stillUsable) out.followup = protoScheduleFollowup(queueLeft);
         Logger.info('rally/wake', 'send done', withTeamLimitFields({
           sent: sent, tried: tried, queueRemain: remainAfter, pollMs: pollMsNow,
-          systemQueueLimit: sysQueue.limit, systemQueueUsed: sysQueue.used, systemQueueRemain: sysQueue.remain,
-          maxTeamsSource: 'system-queue',
+          systemQueueLimit: sysQueue.limit, systemQueueUsed: sysQueue.used, maxTeamsSource: 'system-queue',
           joinTargetKey: roundCard,
           followupScheduled: !!out.followup, followupCall: followupFlag,
           stopReason: stopReason || '', wakeCount: runtime.rallyProtoFollowupCount || 0,
@@ -930,7 +938,6 @@
         manualDragHintShown: false
       };
       attempted = new Set();
-      lastValues = {};
       runtime.runningProfileId = runtime.searchSession.profileId || '';
       runtime.runningProfileMask = runtime.runningProfileId ? IdentityGate.maskPlayerId(runtime.runningProfileId) : '';
       Logger.info('session/profile', 'running profile anchored', { profile: runtime.runningProfileMask, mode: runtime.searchSession.mode || '' });
@@ -1315,7 +1322,7 @@
       if (!ctx) return;
       var rootNode = obs.item && obs.item._node ? obs.item._node : null;
       if (!rootNode) {
-        Logger.warn('rally/result', 'join failed: node missing', { key: truncText(obs.key, 80), dispatched: false, confirmed: false });
+        Logger.warn('rally/result', 'join failed: node missing', { key: truncText(obs.key, 80), confirmed: false });
         stopRallyTimer();
         return;
       }
@@ -1329,7 +1336,7 @@
       }
       if (!matched) {
         if (Date.now() - obs.startedAt > BUTTON_OBSERVE_MS) {
-          Logger.warn('rally/result', 'join failed: btn unstable', { key: truncText(obs.key, 80), dispatched: false, confirmed: false, seen: buttons.map(function (x) { return x.text; }).slice(0, 6) });
+          Logger.warn('rally/result', 'join failed: btn unstable', { key: truncText(obs.key, 80), confirmed: false, seen: buttons.map(function (x) { return x.text; }).slice(0, 6) });
           stopRallyTimer();
         }
         return;
@@ -1337,7 +1344,7 @@
       var pos = worldToClient(ctx, matched.node);
       if (!pos) {
         if (Date.now() - obs.startedAt > BUTTON_OBSERVE_MS) {
-          Logger.warn('rally/result', 'join no pos', { key: truncText(obs.key, 80), dispatched: false, confirmed: false });
+          Logger.warn('rally/result', 'join no pos', { key: truncText(obs.key, 80), confirmed: false });
           stopRallyTimer();
         }
         return;
@@ -1369,7 +1376,7 @@
       var disc = runtime.discovered;
       var canvasEl = disc ? disc.canvasEl : null;
       if (!canvasEl) {
-        Logger.warn('rally/result', 'join failed: no canvas', { key: truncText(obs.key, 80), dispatched: false, confirmed: false });
+        Logger.warn('rally/result', 'join failed: no canvas', { key: truncText(obs.key, 80), confirmed: false });
         return;
       }
       var ok = false;
@@ -1396,7 +1403,7 @@
             if (afterSlots && beforeSlots && afterSlots !== beforeSlots) confirmed = true;
           }
         } catch (e2) { warnSwallowed('53-session-launch-sweep/run', e2); }
-        Logger.info('rally/result', ok ? 'rally join dispatched' : 'rally join dispatch failed', { key: truncText(doneKey, 80), initiator: initiatorName, dispatched: !!ok, confirmed: !!confirmed });
+        Logger.info('rally/result', ok ? 'rally join dispatched' : 'rally join dispatch failed', { key: truncText(doneKey, 80), initiator: initiatorName, confirmed: !!confirmed });
         }
       });
     }
@@ -1527,8 +1534,6 @@
       var snap = isFollowupTick
         ? { viewport: null, engine: null, ctx: ctx }
         : diagSnapshotLight('tick-' + (source || ''));
-      var p = profile();
-      var tCfg = treasureOf(p);
       if (ss.treasureKinds && ss.treasureKinds.has('protect')) {
         var city = locateMainCity(ctx);
         if (!city || typeof city.x !== 'number') {

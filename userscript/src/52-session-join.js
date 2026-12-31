@@ -65,11 +65,6 @@
       var nowS = protoServerNow();
       var target = (arrT !== null && arrT > 0) ? arrT : endT;
       if (nowS === null || target === null) {
-        var t2 = null;
-        try {
-          var ri = md.rallyInfo && typeof md.rallyInfo === 'object' ? md.rallyInfo : {};
-          t2 = protoNum(ri.moveTime);
-        } catch (e) { t2 = null; }
         return null;
       }
       var diffMs = target - nowS;
@@ -660,7 +655,6 @@
         var prof = profile();
         if (prof && prof.masterEnabled === false) { out.blocked = 'master-disabled'; return out; }
         var rcfg = rallyCfgOf(prof);
-        var pj = rcfg.protocolJoin || normalizeProtocolJoin(null, null);
         var tgtWould = protoEffectiveTargetTypesOf(rcfg);
         out.targetTypes = tgtWould.slice();
         if (tgtWould.length === 0) { out.blocked = 'no-target-type'; return out; }
@@ -1120,8 +1114,7 @@
         });
         var presetData2 = null;
         try { presetData2 = rallyPresetDataOf(); } catch (eP2) { presetData2 = null; }
-        var cacheNow = null;
-        try { cacheNow = rallyCacheLoad(); } catch (eC2) { cacheNow = null; }
+        try { rallyCacheLoad(); } catch (eC2) { warnSwallowed('52-session-join/rallyCacheLoad', eC2); }
         var _followBySource = { live: 0, storage: 0 };
         try {
           var _unionD = rallyFollowUnionOf((profile() && profile().rally ? normalizeRally(profile().rally, normalizeRally(null, null)) : normalizeRally(null, null)), proxy);
@@ -1183,7 +1176,7 @@
         if (lvBlk !== '') return lvBlk;
         if (typeof cand.arriveAt === 'number' && isFinite(cand.arriveAt)
           && typeof cand.lvbuActivityEndAt === 'number' && isFinite(cand.lvbuActivityEndAt)
-          && cand.arriveAt > cand.lvbuActivityEndAt) return 'lvbu-arrival-after-end';
+          && cand.arriveAt > Math.floor(cand.lvbuActivityEndAt / 1000) * 1000) return 'lvbu-arrival-after-end';
         if (typeof cand.leftSoldier !== 'number' || !isFinite(cand.leftSoldier)) return 'target-capacity-unknown';
         if (cand.leftSoldier < (cand.availSendTotal || 0)) return 'target-capacity-insufficient';
       }

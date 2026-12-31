@@ -1243,7 +1243,6 @@
             blurResult: out.blurResult, at: out.atResult, sub: out.subResult,
             nodeName: out.layer ? out.layer.nodeName : '', siblingIndex: out.layer ? out.layer.siblingIndex : null,
             parentPath: out.layer ? out.layer.parentPath : '', childCount: out.layer ? out.layer.childCount : null,
-            siblingIndexAfter: out.layer ? out.layer.siblingIndexAfter : null,
             raiseVia: out.layer ? out.layer.via : ''
           });
         } else {

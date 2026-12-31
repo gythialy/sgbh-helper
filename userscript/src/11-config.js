@@ -359,11 +359,6 @@
     return base;
   }
 
-  function treasureCfgOf(profile) {
-    if (!profile || typeof profile !== 'object') return normalizeTreasure(null);
-    return normalizeTreasure(profile.treasure);
-  }
-
   function normalizeProfile(raw) {
     var p = defaultProfile();
     if (!raw || typeof raw !== 'object') return p;

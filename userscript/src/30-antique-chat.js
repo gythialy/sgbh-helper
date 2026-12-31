@@ -1731,7 +1731,6 @@
     }
 
     function caravanShares(reason, opts) {
-      var o = opts || {};
       var now = nowMs();
       var stat = { raw: 0, valid: 0, dropped: 0, dedupDropped: 0, sameAllianceDropped: 0, expired: 0, reasons: {} };
       var sc = scan(reason || 'caravan-shares');

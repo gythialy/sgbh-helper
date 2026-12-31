@@ -1747,13 +1747,12 @@
       var checked = false;
       var okVia = '';
       var errCount = 0;
-      var unavailableCount = 0;
       var firstErr = '';
       var fallbackVia = '';
       for (var n = LEVEL_MIN; n <= hi; n++) {
         var un = null;
         try { un = mobNpcUnlocked(n); } catch (eUn) { un = null; }
-        if (!un) { unavailableCount++; continue; }
+        if (!un) { continue; }
         if (un.checked === true) {
           checked = true;
           if (!okVia && un.via) okVia = un.via;
@@ -1763,8 +1762,7 @@
           if (!firstErr) firstErr = un.err || 'error';
           if (out.errors.length < 4) out.errors.push('lvl' + n + ': ' + (un.err || 'error'));
         } else {
-          unavailableCount++;
-          if (!fallbackVia) fallbackVia = un.via || 'unavailable';
+              if (!fallbackVia) fallbackVia = un.via || 'unavailable';
         }
       }
       out.unlockedLevels = unlocked;
