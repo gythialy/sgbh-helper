@@ -1,0 +1,25 @@
+{
+  "name": "sgbh",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node userscript/build.mjs",
+    "build:dist": "node userscript/build.mjs --dist",
+    "desktop:build": "node desktop/build.mjs",
+    "lint": "oxlint userscript/sgbh-helper.src.user.js && node tools/lint-hotpath.mjs && node tools/lint-silent-catch.mjs",
+    "check": "node userscript/build.mjs --check",
+    "gate": "node userscript/build.mjs --dist && node userscript/build.mjs --check && npm run lint && node tests/run-all.mjs",
+    "gate:release": "npm run gate && node desktop/build.mjs && node desktop/verify.mjs",
+    "test": "node tests/run-all.mjs",
+    "desktop:verify": "node desktop/verify.mjs",
+    "postinstall": "node node_modules/electron/install.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "acorn": "^8.19.2",
+    "electron": "^45.8.2",
+    "oxc-minify": "^0.164.0",
+    "oxlint": "^1.99.0"
+  }
+}

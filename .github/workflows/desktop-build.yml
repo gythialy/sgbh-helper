@@ -1,0 +1,165 @@
+name: desktop-build
+
+# Electron 桌面应用打包（macOS arm64 / Windows x64 / Linux x64）。
+#
+# Electron 支持跨平台打包：每个 runner 只打自己的平台（macOS 用 macos-15，Windows 用 windows-latest），
+# 不需要 Rust 工具链。私有仓库免费额度每月 2000 分钟，计费倍率 macOS ×10、Windows ×2。
+# 只在手动 workflow_dispatch 和 v* tag 时触发，不在 push 时跑。
+# 产物：每个平台一份（macOS arm64 / Windows x64 / Linux x64），共 3 个 artifacts，保留 1 天；
+# tag 触发时把 3 份都 zip 进 GitHub Release。
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 标准 arm64 镜像；Intel x64 产物用 macos-15-intel（另加一条 include，build.mjs 需 --arch x64）。
+          - os: macos-15
+            label: macOS arm64
+            platform: darwin-arm64
+          - os: windows-latest
+            label: Windows x64
+            platform: win32-x64
+          - os: ubuntu-latest
+            label: Linux x64
+            platform: linux-x64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Cache Electron
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/electron
+            ~/AppData/Local/electron/Cache
+            ~/.cache/electron
+          key: electron-${{ runner.os }}-${{ hashFiles('package.json') }}
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # electron 45 的 npm 包没有 postinstall，二进制要显式下载（根 postinstall 已调它，这里兜底）。
+      - name: Install Electron binary
+        run: node node_modules/electron/install.js
+
+      # 先拼装并压缩 userscript（注入用的是 userscript/sgbh-helper.user.js）。
+      - name: Build userscript
+        run: node userscript/build.mjs --dist
+
+      - name: Build desktop app
+        run: node desktop/build.mjs
+
+      # 产物机检：类型/魔数、app.asar 内嵌脚本逐字节一致、版本一致、macOS codesign。
+      - name: Verify artifacts
+        run: node desktop/verify.mjs
+
+      # 冒烟启动只作观察项（continue-on-error）：runner 的 GUI 会话不保证能起窗口，失败不阻断打包。
+      - name: Smoke launch (macOS, non-blocking)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        shell: bash
+        run: |
+          BIN="desktop/dist/SGBH-darwin-arm64/SGBH.app/Contents/MacOS/SGBH"
+          "$BIN" > "$RUNNER_TEMP/smoke-macos.log" 2>&1 &
+          PID=$!
+          sleep 8
+          if kill -0 "$PID" 2>/dev/null; then
+            echo "SMOKE: SGBH alive after 8s"
+            kill "$PID" 2>/dev/null || true
+          else
+            echo "SMOKE: SGBH exited within 8s"
+            cat "$RUNNER_TEMP/smoke-macos.log" || true
+          fi
+
+      - name: Smoke launch (Windows, non-blocking)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem desktop/dist -Recurse -Filter SGBH.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          Start-Sleep -Seconds 8
+          if ($p.HasExited) {
+            "SMOKE: SGBH.exe exited within 8s (exit=$($p.ExitCode))"
+          } else {
+            "SMOKE: SGBH.exe alive after 8s"
+            Stop-Process -Id $p.Id -Force
+          }
+
+      # upload-artifact / download-artifact 不保留文件权限位，macOS 可执行位会在传输中丢失
+      # （解压后 Contents/MacOS/SGBH 变成 644，app 打不开）。所以在各自平台先打最终 zip：
+      # macOS 用 ditto（保留权限位与符号链接），Windows 用 Compress-Archive。
+      - name: Package zip (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          cd desktop/dist
+          ditto -c -k --keepParent "SGBH-darwin-arm64/SGBH.app" "$RUNNER_TEMP/SGBH-${{ matrix.platform }}.zip"
+          test -s "$RUNNER_TEMP/SGBH-${{ matrix.platform }}.zip"
+
+      - name: Package zip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "desktop/dist/SGBH-win32-x64/*" -DestinationPath "$env:RUNNER_TEMP/SGBH-${{ matrix.platform }}.zip" -Force
+
+      - name: Package zip (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cd desktop/dist/SGBH-linux-x64
+          zip -qr "$RUNNER_TEMP/SGBH-${{ matrix.platform }}.zip" .
+          test -s "$RUNNER_TEMP/SGBH-${{ matrix.platform }}.zip"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: SGBH-${{ matrix.platform }}
+          path: ${{ runner.temp }}/SGBH-${{ matrix.platform }}.zip
+          retention-days: 1
+          if-no-files-found: error
+
+  release:
+    name: Release zip
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: artifacts
+
+      - name: Collect zips
+        run: |
+          for f in artifacts/*/*.zip; do cp "$f" .; done
+          ls -l ./*.zip
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" ./*.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "SGBH 桌面版 $TAG" \
+            --notes "由 GitHub Actions 构建（Electron，macOS arm64 / Windows x64 / Linux x64），注入 userscript 版本以仓库 tag 对应提交为准。"
