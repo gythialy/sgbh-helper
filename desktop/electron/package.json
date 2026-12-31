@@ -1,0 +1,8 @@
+{
+  "name": "sgbh-desktop",
+  "productName": "SGBH",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SGBH desktop shell (Electron)",
+  "main": "main.cjs"
+}
